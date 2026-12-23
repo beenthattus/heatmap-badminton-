@@ -1,0 +1,25 @@
+# Dữ liệu: ảnh và CSV tải từ Roboflow. Khoảng 2.000 ảnh, vài trăm MB.
+# GitHub giới hạn 100 MB mỗi file và khuyên repo dưới 1 GB, nên không đẩy lên.
+# Thay vào đó ghi link tải trong README.
+du_lieu/
+*.zip
+
+# Video trận đấu: rất nặng
+*.mp4
+*.mkv
+*.avi
+*.mov
+
+# Rác Python sinh ra khi chạy
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+venv/
+.venv/
+
+# Model lưu giữa chừng khi train (chỉ nộp bản tốt nhất, để trong model_da_train/)
+checkpoints/
+
+# Rác Windows
+Thumbs.db
+desktop.ini
