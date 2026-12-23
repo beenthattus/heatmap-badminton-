@@ -27,6 +27,7 @@ Yêu cầu: Python 3, `numpy`, `opencv-python`, `torch` (bản CPU là đủ, **
 
 | Thư mục / file | Nội dung | Người phụ trách |
 | :--- | :--- | :--- |
+| `xu_ly_anh/buoc1_doc_nhan.py` | Đọc nhãn Roboflow, chia lại theo trận → `nhan.csv` | Nam Phong, Vũ |
 | `court_detect.py`, `tim_san.py` | Tự nhận diện 4 góc sân | Nam Phong, Vũ |
 | `heatmap_bev.py` | Vẽ heatmap nhìn từ trên xuống, đổi pixel sang mét | Vũ, Tùng, Thanh Phong |
 | `NHAT_KY.md` | Nhật ký: vấn đề gặp phải và quyết định của nhóm | Cả nhóm |
@@ -34,17 +35,49 @@ Yêu cầu: Python 3, `numpy`, `opencv-python`, `torch` (bản CPU là đủ, **
 
 ## Dữ liệu
 
-2.031 ảnh từ 8 trận, gán nhãn trên Roboflow (một điểm = chỗ A đứng trên mặt sân).
-Ảnh không nằm trong repo vì quá nặng.
+2.021 ảnh từ 8 trận, gán nhãn trên Roboflow: mỗi ảnh một điểm = chỗ A đứng trên mặt sân.
+**Ảnh không nằm trong repo** vì nặng 288 MB. Chỉ có file nhãn `du_lieu/nhan.csv`.
 
-| Tập | Trận | Số ảnh | Dùng để |
-| :--- | :--- | :---: | :--- |
-| Train | tran01–tran05 | ~1.260 | Dạy model (tran05 lấy cách một ảnh) |
-| Val | tran06 | 246 | Chọn cấu hình tốt nhất |
-| Test | tran07, tran08 | 281 | Lấy số cho báo cáo, chỉ mở một lần |
+### Cách lấy ảnh về máy
 
-Chia **theo trận**, không trộn ngẫu nhiên: ảnh trong cùng một trận rất giống nhau,
-nếu nằm ở cả train và test thì điểm số sẽ cao giả.
+1. Vào https://app.roboflow.com/tran-tuan-tu/hahahaha-yhw60 → tab **Versions** → **version 1**.
+2. Bấm **Download Dataset** → chọn định dạng **COCO** → **Download zip to computer**.
+3. Giải nén vào `du_lieu/export/giai_nen/` (sẽ có 3 thư mục `train`, `valid`, `test`).
+4. Chạy `python xu_ly_anh/buoc1_doc_nhan.py` để tạo lại `du_lieu/nhan.csv`.
+
+Version 1 đã **tắt Resize và tắt Augmentation**, chỉ bật Auto-Orient. Đừng tạo version
+mới với Resize bật, vì ảnh sẽ bị bóp về 640×640 và tọa độ nhãn lệch hết.
+
+### ⚠️ Không dùng cách chia train/valid/test của Roboflow
+
+Roboflow tự chia ngẫu nhiên 70/20/10, làm ảnh của cùng một trận nằm ở cả train lẫn test.
+Ảnh trong một trận rất giống nhau, nên điểm số sẽ **cao giả**.
+
+`buoc1_doc_nhan.py` **gộp cả ba thư mục rồi chia lại theo trận**, dựa vào tên file.
+Luôn dùng cột `tap` trong `nhan.csv`, đừng dùng thư mục mà Roboflow xếp sẵn.
+
+| Tập | Trận | Số ảnh |
+| :--- | :--- | ---: |
+| Train | tran01 (246), tran02 (221), tran03 (246), tran04 (292), tran05 (491) | 1.496 |
+| Val | tran06 | 246 |
+| Test | tran07 (118), tran08 (161) | 279 |
+
+61 ảnh là **Null** (cận cảnh, replay, không thấy A): cột `x`, `y` để trống.
+60 ảnh trong số đó thuộc tran05, 1 ảnh thuộc tran03.
+
+Riêng tran05 là ảnh **1920 × 1080**, bảy trận còn lại 1280 × 720. Code phải chịu được cả hai cỡ.
+
+### Các cột trong `du_lieu/nhan.csv`
+
+| Cột | Nghĩa |
+| :--- | :--- |
+| `tran` | Mã trận, `tran01`…`tran08` |
+| `tap` | `train` / `val` / `test`, chia theo trận |
+| `duong_dan` | Chỗ file ảnh sau khi giải nén |
+| `ten_goc` | Tên ảnh gốc |
+| `rong_anh`, `cao_anh` | Kích thước ảnh |
+| `x`, `y` | **Tâm khung** = điểm A đứng trên mặt sân. Trống nếu là ảnh Null |
+| `so_nhan` | Số nhãn trong ảnh (0 hoặc 1) |
 
 ## Kết quả
 

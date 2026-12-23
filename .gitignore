@@ -1,8 +1,13 @@
 # Dữ liệu: ảnh và CSV tải từ Roboflow. Khoảng 2.000 ảnh, vài trăm MB.
 # GitHub giới hạn 100 MB mỗi file và khuyên repo dưới 1 GB, nên không đẩy lên.
 # Thay vào đó ghi link tải trong README.
-du_lieu/
+# Viet "du_lieu/*" chu khong phai "du_lieu/": Git khong di vao thu muc da bi
+# chan, nen neu chan ca thu muc thi dong "!" ben duoi se vo tac dung.
+du_lieu/*
 *.zip
+
+# Rieng file nhan van day len, vi chi 546 KB va ca nhom can dung chung
+!du_lieu/nhan.csv
 
 # Video trận đấu: rất nặng
 *.mp4
