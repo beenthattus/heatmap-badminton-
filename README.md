@@ -7,6 +7,9 @@ chương trình trả về **heatmap 2D nhìn từ trên xuống** cho thấy v�
 Cùng một bài toán, cùng một bộ dữ liệu, nhóm giải bằng **ba model khác nhau** rồi so sánh:
 U-Net, CNN, Random Forest.
 
+> 👥 **Người trong nhóm đọc [HUONG_DAN_NHOM.md](HUONG_DAN_NHOM.md) trước:**
+> việc của từng người, cách lấy ảnh về máy, và hướng dẫn dùng GitHub Desktop từ đầu.
+
 ## Quy trình
 
 ```
