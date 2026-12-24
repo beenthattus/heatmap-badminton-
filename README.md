@@ -22,7 +22,13 @@ phải đi qua đúng hàm tiền xử lý như lúc chạy video thật.
 
 ## Cách chạy
 
-> Chưa viết xong. Sẽ cập nhật khi ghép chương trình (hạn 28/12).
+Mới xong phần xử lý ảnh, chưa có model. Phần còn lại cập nhật khi ghép chương trình (hạn 28/12).
+
+```
+python xu_ly_anh/buoc2_tim_goc.py    # thêm đường dẫn video nếu muốn chạy với video
+python xu_ly_anh/buoc3_tru_nen.py
+python xu_ly_anh/buoc4_cat_san.py
+```
 
 Yêu cầu: Python 3, `numpy`, `opencv-python`, `torch` (bản CPU là đủ, **không cần GPU**).
 
@@ -31,8 +37,12 @@ Yêu cầu: Python 3, `numpy`, `opencv-python`, `torch` (bản CPU là đủ, **
 | Thư mục / file | Nội dung | Người phụ trách |
 | :--- | :--- | :--- |
 | `xu_ly_anh/buoc1_doc_nhan.py` | Đọc nhãn Roboflow, chia lại theo trận → `nhan.csv` | Nam Phong, Vũ |
+| `xu_ly_anh/buoc2_tim_goc.py` | Tìm 4 góc sân → `goc_san.json` | Nam Phong, Vũ |
+| `xu_ly_anh/buoc3_tru_nen.py` | Tạo ảnh sân trống, trừ nền | Nam Phong, Vũ |
+| `xu_ly_anh/buoc4_cat_san.py` | Cắt nửa sân gần, đưa về 320×192 | Nam Phong, Vũ |
 | `court_detect.py`, `tim_san.py` | Tự nhận diện 4 góc sân | Nam Phong, Vũ |
 | `heatmap_bev.py` | Vẽ heatmap nhìn từ trên xuống, đổi pixel sang mét | Vũ, Tùng, Thanh Phong |
+| `goc_san.json` | Tọa độ 4 góc sân của từng trận | Nam Phong, Vũ |
 | `NHAT_KY.md` | Nhật ký: vấn đề gặp phải và quyết định của nhóm | Cả nhóm |
 | `du_lieu/` | Ảnh và nhãn (**không đẩy lên GitHub**, xem mục Dữ liệu) | Nam Phong, Vũ |
 
@@ -65,8 +75,8 @@ Luôn dùng cột `tap` trong `nhan.csv`, đừng dùng thư mục mà Roboflow 
 | Val | tran06 | 246 |
 | Test | tran07 (118), tran08 (161) | 279 |
 
-61 ảnh là **Null** (cận cảnh, replay, không thấy A): cột `x`, `y` để trống.
-60 ảnh trong số đó thuộc tran05, 1 ảnh thuộc tran03.
+61 ảnh là **Null**: cột `x`, `y` để trống. 60 ảnh trong số đó thuộc tran05, 1 ảnh thuộc tran03.
+⚠️ Đã xem lại: cả 61 ảnh đều thấy rõ A, nên phải label bù hoặc bỏ ra trước khi train.
 
 Riêng tran05 là ảnh **1920 × 1080**, bảy trận còn lại 1280 × 720. Code phải chịu được cả hai cỡ.
 
