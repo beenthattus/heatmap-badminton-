@@ -43,6 +43,7 @@ Yêu cầu: Python 3, `numpy`, `opencv-python`, `torch` (bản CPU là đủ, **
 | `court_detect.py`, `tim_san.py` | Tự nhận diện 4 góc sân | Nam Phong, Vũ |
 | `heatmap_bev.py` | Vẽ heatmap nhìn từ trên xuống, đổi pixel sang mét | Vũ, Tùng, Thanh Phong |
 | `goc_san.json` | Tọa độ 4 góc sân của từng trận | Nam Phong, Vũ |
+| `BAN_GIAO.md` | Bàn giao phần xử lý ảnh: chấm điểm bằng mét, khung sườn ghép chương trình | Cả nhóm |
 | `NHAT_KY.md` | Nhật ký: vấn đề gặp phải và quyết định của nhóm | Cả nhóm |
 | `du_lieu/` | Ảnh và nhãn (**không đẩy lên GitHub**, xem mục Dữ liệu) | Nam Phong, Vũ |
 
