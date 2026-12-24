@@ -22,9 +22,11 @@ import numpy as np
 
 from buoc2_tim_goc import FPS, GOC, KHOP_SAN, RA_KT, doc_anh, doc_H, doc_nhan, duyet_video, ghi_anh
 from buoc3_tru_nen import RA_NEN, anh_hieu
-from tim_san import HALF_CORNERS, frame_score, project
+from tim_san import L, W, frame_score, project
 
 RONG, CAO = 320, 192        # kich thuoc anh dua vao model
+# 4 goc nua san gan (met): luoi o y = L / 2 = 6.7, vach cuoi gan o y = L = 13.4
+NUA_SAN = [(0, L / 2), (W, L / 2), (W, L), (0, L)]
 RA_CAT = GOC / "du_lieu" / "cat"
 
 
@@ -34,7 +36,7 @@ def tinh_khung_cat(H, rong_anh, cao_anh):
     Canh tren nam dung duong luoi, nen A dung sat luoi se bi cat mat than tren.
     Khong sao, vi model chi can tim CHAN, ma chan luon nam trong nua san nay.
     """
-    p = project(H, HALF_CORNERS)
+    p = project(H, NUA_SAN)
     x0, y0 = np.floor(p.min(axis=0)).astype(int).tolist()
     x1, y1 = np.ceil(p.max(axis=0)).astype(int).tolist()
     return max(0, x0), max(0, y0), min(rong_anh, x1), min(cao_anh, y1)

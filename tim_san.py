@@ -21,15 +21,6 @@ SEGMENTS = (
 )
 CORNERS = np.float32([[0, 0], [W, 0], [W, L], [0, L]])   # xa-trái, xa-phải, gần-phải, gần-trái
 
-# ----- NỬA SÂN GẦN CAMERA: từ lưới (y = 6.70) đến vạch cuối sân gần (y = 13.40) -----
-NET_Y = L / 2
-HALF_CORNERS = np.float32([[0, NET_Y], [W, NET_Y], [W, L], [0, L]])  # lưới-trái, lưới-phải, gần-phải, gần-trái
-HALF_SEGMENTS = (
-    [((x, NET_Y), (x, L)) for x in X_LINES]
-    + [((0.0, y), (W, y)) for y in [NET_Y] + [y for y in Y_LINES if y > NET_Y]]
-    + [((W / 2, 8.68), (W / 2, L))]
-)
-
 WORK_W = 1280                                            # chuẩn hóa bề rộng ảnh khi xử lý
 MIN_SCORE = 0.85                                         # dưới ngưỡng này: coi như không chắc
 
@@ -214,16 +205,6 @@ def detect_from_frames(frames):
     return found[i][0], votes[i]
 
 
-def in_near_half(H, points, margin=1.0):
-    """Điểm pixel nào nằm trong nửa sân gần? margin: cho phép ra ngoài biên bao nhiêu mét.
-
-    Không nới qua phía lưới, để không lấy nhầm người chơi bên kia.
-    """
-    p = project(np.linalg.inv(H), points)
-    return ((p[:, 0] >= -margin) & (p[:, 0] <= W + margin)
-            & (p[:, 1] >= NET_Y) & (p[:, 1] <= L + margin))
-
-
 # =====================================================================
 # PHẦN CHẠY CHƯƠNG TRÌNH (phần trên chỉ định nghĩa hàm, chưa gọi hàm nào)
 # =====================================================================
@@ -254,12 +235,12 @@ def doc_khung_hinh(duong_dan):
 
 
 def ve_san(img, H):
-    """Vẽ NỬA SÂN GẦN: tô nhẹ vùng sân và vạch đỏ."""
+    """Vẽ CẢ SÂN: tô nhẹ vùng sân và vạch đỏ."""
     vung = img.copy()
-    cv2.fillPoly(vung, [np.round(project(H, HALF_CORNERS)).astype(np.int32)], (0, 255, 255))
+    cv2.fillPoly(vung, [np.round(project(H, CORNERS)).astype(np.int32)], (0, 255, 255))
     out = cv2.addWeighted(vung, 0.2, img, 0.8, 0)
     day = max(2, img.shape[1] // 640)
-    for a, b in HALF_SEGMENTS:
+    for a, b in SEGMENTS:
         p, q = np.round(project(H, [a, b])).astype(int).tolist()
         cv2.line(out, p, q, (0, 0, 255), day)
     return out
@@ -290,10 +271,10 @@ def main():
         return
 
     anh = max(khung, key=lambda f: frame_score(f, H))      # khung khớp với sân nhất
-    print(f"THAY NUA SAN GAN: {so_phieu}/{len(khung)} khung cung goc quay, "
+    print(f"THAY SAN: {so_phieu}/{len(khung)} khung cung goc quay, "
           f"do khop {frame_score(anh, H):.2f}")
-    ten_goc = ["luoi-trai", "luoi-phai", "gan-phai", "gan-trai"]
-    for ten, (x, y) in zip(ten_goc, project(H, HALF_CORNERS)):
+    ten_goc = ["xa-trai", "xa-phai", "gan-phai", "gan-trai"]
+    for ten, (x, y) in zip(ten_goc, project(H, CORNERS)):
         print(f"  {ten:9s} x = {x:7.1f}   y = {y:7.1f}")
     ket_qua = ve_san(anh, H)
     cv2.imwrite("ket_qua.png", ket_qua)

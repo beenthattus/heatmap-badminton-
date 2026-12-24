@@ -3,7 +3,7 @@
 Chay voi 8 tran:   python xu_ly_anh/buoc2_tim_goc.py
 Chay voi 1 video:  python xu_ly_anh/buoc2_tim_goc.py video/2.mp4
 Tao ra: goc_san.json                        4 goc cua tung tran / video (pixel anh goc)
-        du_lieu/kiem_tra/goc_tran01.jpg     4 goc (vang) va nua san gan (do)
+        du_lieu/kiem_tra/goc_tran01.jpg     4 goc (vang) va vach ca san (do)
 """
 import csv
 import json
