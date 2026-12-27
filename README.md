@@ -43,6 +43,10 @@ Yêu cầu: Python 3, `numpy`, `opencv-python`, `torch` (bản CPU là đủ, **
 | `court_detect.py`, `tim_san.py` | Tự nhận diện 4 góc sân | Nam Phong, Vũ |
 | `heatmap_bev.py` | Vẽ heatmap nhìn từ trên xuống, đổi pixel sang mét | Vũ, Tùng, Thanh Phong |
 | `goc_san.json` | Tọa độ 4 góc sân của từng trận | Nam Phong, Vũ |
+| `chay_video.py` | Từ một video ra heatmap: `python chay_video.py video/2.mp4`, kết quả ở `ket_qua/` | Vũ, Tùng, Thanh Phong |
+| `random_forest/random_forest.py` | Model Random Forest: in sai số val và test, train, hàm `predict` | Nam Phong, Thanh Phong |
+| `random_forest/random_forest_colab.ipynb` | Bản Random Forest chạy độc lập trên Google Colab | Nam Phong, Thanh Phong |
+| `model_da_train/` | Các model đã train | Cả nhóm |
 | `BAN_GIAO.md` | Bàn giao phần xử lý ảnh: chấm điểm bằng mét, khung sườn ghép chương trình | Cả nhóm |
 | `NHAT_KY.md` | Nhật ký: vấn đề gặp phải và quyết định của nhóm | Cả nhóm |
 | `du_lieu/` | Ảnh và nhãn (**không đẩy lên GitHub**, xem mục Dữ liệu) | Nam Phong, Vũ |

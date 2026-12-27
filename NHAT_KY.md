@@ -116,3 +116,89 @@ Sai ở đâu, sửa thế nào → Bài học**.
 - **Sai ở đâu, sửa thế nào:** tran08 bị ghép nhầm vào khán đài mà vẫn được 40/40 phiếu,
   vì khán đài cũng đứng yên. Sửa: bắt vạch cuối gần phải nằm ở nửa dưới ảnh.
 - **Bài học:** nhiều phiếu chưa chắc đúng, nếu mọi khung cùng sai một kiểu. Phải nhìn ảnh.
+
+## 25/12 — Tú — Bản đầu của model Random Forest
+
+- **Vấn đề:** một ảnh có hơn 120.000 con số mà chỉ có 1.207 ảnh train, phải rút gọn.
+- **Các lựa chọn** (sai số trung vị trên tran06): ảnh xám 40×24: 1,438 m / ảnh hiệu 40×24:
+  0,308 m / ảnh hiệu 40×24 thêm lật ngang: 0,286 m / tổng sáng theo hàng và cột, có lật: 0,211 m /
+  gộp hai cách cuối: 0,197 m.
+- **Chọn gì, vì sao:** tổng sáng theo hàng và cột (112 con số). Kém bản gộp rất ít mà
+  đơn giản hơn nhiều và giải thích được.
+- **Kết quả:** trên val sai số trung vị 0,206 m, 88,6% ảnh sai dưới 0,5 m. Đoán bừa vị trí
+  trung bình thì được 0,941 m và 21,5%. Chưa chấm trên test.
+- **Sai ở đâu, sửa thế nào:** 8/246 ảnh sai hơn 1 m. Chưa tìm nguyên nhân.
+- **Bài học:** ảnh xám làm model học theo màu áo, màu sân từng trận nên sang trận mới là hỏng.
+  Đây là phỏng đoán, nhưng cho thấy bước trừ nền có ích thật.
+
+## 25/12 — Tú — Random Forest lỗi `__file__` trên Colab
+
+- **Vấn đề:** dán `random_forest.py` vào Colab thì báo `NameError: name '__file__' is not defined`.
+- **Các lựa chọn:** tải cả dự án lên rồi chạy `!python ...` / viết notebook chạy độc lập.
+- **Chọn gì, vì sao:** notebook `random_forest_colab.ipynb`, vì chỉ cần thêm 6 file `.npz`.
+- **Kết quả:** chạy lần lượt các ô trên máy Tú ra đúng điểm cũ (0,206 m; 88,6%). Chưa chạy trên Colab.
+- **Bài học:** `__file__` chỉ có khi chạy cả file `.py`, trong ô notebook thì không có.
+
+## 25/12 — Tú — Random Forest dùng cả 8 trận
+
+- **Vấn đề:** nhóm muốn train bằng cả tran01–08, nhưng khi đó không còn trận lạ để chấm.
+- **Các lựa chọn:** chấm trên ảnh đã học (điểm cao giả) / chấm xoay vòng: giấu 1 trận, học 7 trận.
+- **Chọn gì, vì sao:** chấm xoay vòng rồi mới train bản cuối bằng cả 8 trận. Dùng hết dữ liệu
+  mà vẫn có điểm thật.
+- **Kết quả:** 1.729 ảnh, sai số trung vị 0,188 m, 89,2% ảnh sai dưới 0,5 m. Đoán vị trí trung bình
+  được 1,036 m và 18,7%.
+- **Sai ở đâu, sửa thế nào:** lần đầu tran07 sai 1,017 m vì chữ watermark sáng trong ảnh hiệu.
+  Thử 4 cách lọc, chọn phép mở 5×5 (xóa nét mảnh): tran07 còn 0,362 m, vẫn kém các trận khác.
+- **Bài học:** chỉ chấm trên tran06 thì không thấy lỗi này. Vì đã chọn cách lọc dựa trên 8 trận
+  nên điểm có thể hơi lạc quan. U-Net và CNN phải chấm cùng cách thì so sánh mới công bằng.
+
+## 25/12 — Tú — Random Forest in sai số val và test
+
+- **Vấn đề:** điểm chấm xoay vòng khó đọc, nhóm muốn thấy thẳng sai số val và test.
+- **Chọn gì, vì sao:** học tran01–05, val tran06, test tran07–08, in sai số trung bình (mét).
+  Sau đó train bản cuối bằng cả 8 trận để dùng.
+- **Kết quả:** sai số val 0,278 m, sai số test 0,450 m.
+  Sau đó đổi sang in bằng pixel trên ảnh đã cắt 320 × 192: val 9,40 px, test 16,22 px.
+- **Sai ở đâu, sửa thế nào:** test cao hơn val, nghi do tran07 có chữ watermark. Test không còn
+  hoàn toàn "sạch" vì cách lọc chữ được chọn khi đã nhìn điểm tran07.
+- **Bài học:** sai số trung bình cao hơn trung vị vì vài ảnh sai nặng kéo lên.
+
+## 25/12 — Tú — Random Forest in tiến trình train giống CNN
+
+- **Vấn đề:** muốn Random Forest in từng dòng loss và sai số val như bản CNN, nhưng Random Forest không có epoch.
+- **Các lựa chọn:** (a) in số epoch cho giống CNN dù không có thật; (b) in theo số cây.
+- **Chọn gì, vì sao:** (b), trồng dần từng 10 cây (`warm_start`), đo loss và sai số val sau mỗi lần, giữ số cây tốt nhất trên val.
+- **Kết quả:** val từ 10,52 px (10 cây) xuống 9,40 px (200 cây), test 16,22 px, y như trước khi sửa.
+- **Bài học:** từ khoảng 50 cây trở đi gần như không giảm nữa. Muốn tốt hơn phải đổi đặc trưng hoặc dữ liệu, không phải thêm cây.
+
+## 25/12 — Tú — Chạy Random Forest trên video và vẽ heatmap (`chay_video.py`)
+
+- **Vấn đề:** cần đi từ video thô ra heatmap bằng một lệnh, và biết khi nào không nên tin model.
+- **Các lựa chọn:** dùng hết mọi khung; hoặc bỏ các khung có độ tin cậy thấp.
+- **Chọn gì, vì sao:** bỏ khung có độ tin cậy dưới 0,5. Đo trên tran06, 07, 08 (bản chỉ học tran01–05):
+  còn 87% số ảnh, tỉ lệ ảnh lệch quá 30 px giảm từ 10,2% xuống 0,7%.
+- **Kết quả:** `2.mp4` (60 giây) chạy mất 36 giây, xét 299 khung: bỏ 156 cận cảnh/replay, bỏ 14 không chắc, dùng 129 (43%).
+  Xem 24 khung rải đều: 21 chấm xanh đều ở sát chân A, 3 chấm đỏ đã bị loại.
+- **Sai ở đâu, sửa thế nào:** chưa có lọc quỹ đạo. Chưa thử trận dài trên 10 phút và video camera cố định.
+- **Bài học:** model biết lúc nào nó không chắc thì hữu ích gần bằng model đoán đúng hơn.
+
+## 25/12 — Tú — `chay_video.py` hiện trực tiếp video bám chân và heatmap
+
+- **Vấn đề:** chương trình chỉ xuất ảnh và video sau khi chạy xong, không thấy được heatmap hình thành thế nào.
+- **Chọn gì, vì sao:** mở một cửa sổ bằng `cv2.imshow`: trái là video, phải là heatmap vẽ lại sau mỗi điểm mới.
+  Không dùng thêm thư viện. Tắt cửa sổ thì chương trình vẫn tính nốt, để heatmap cuối luôn đủ cả video.
+- **Kết quả:** heatmap cuối giống hệt bản cũ từng pixel, kể cả khi tắt cửa sổ giữa chừng.
+  Mỗi khung mất khoảng 0,22 giây, gần kịp tốc độ thật (0,2 giây). Trước khi cửa sổ hiện phải chờ khoảng 27 giây để tìm sân.
+- **Bài học:** hai chỗ tốn thời gian nhất mỗi khung là kiểm tra góc quay và vẽ heatmap (mỗi việc khoảng 0,09 giây), không phải model (0,05 giây).
+
+## 25/12 — Tú — Làm mượt video trong `chay_video.py`
+
+- **Vấn đề:** cửa sổ chỉ hiện 5 khung/giây nên giật, mà mỗi khung lại tính mất 0,22 giây.
+- **Các lựa chọn:** (a) tính xong hết rồi mới chiếu; (b) vừa tính ngầm vừa chiếu.
+- **Chọn gì, vì sao:** (b), vì video dài không phải chờ lâu. Model vẫn đoán 5 lần/giây, cửa sổ hiện 30 khung/giây,
+  giữa hai lần đoán chấm trượt dần từ điểm cũ sang điểm mới.
+- **Kết quả:** `2.mp4` hiện đủ 834 khung ở 29,8 khung/giây. Chờ cửa sổ hiện 17–26 giây. Heatmap cuối giống hệt bản cũ.
+- **Sai ở đâu, sửa thế nào:** lần đầu hình đứng 5,8 giây ở đoạn cận cảnh dài. Nguyên nhân là `img.min(axis=2)` trong
+  `tim_san.py` chậm; đổi sang `cv2.min`, kết quả y hệt trên 38 ảnh, kiểm tra góc quay từ 63 còn 19 ms/khung.
+  `predict` cũng nhanh hơn (12 ms) nhờ `check_input=False`. Clip thử 1280×720 vẫn đứng 1,3 giây ở đoạn cận cảnh.
+- **Bài học:** đo xem chỗ nào chậm trước khi sửa. Chỗ chậm nhất không phải model.

@@ -37,7 +37,7 @@ def project(H, pts):
 
 def line_response(img):
     """Làm nổi các nét TRẮNG và MẢNH (vạch sân), bỏ qua mảng trắng lớn và chữ màu."""
-    m = img.min(axis=2)                                   # chỉ màu trắng mới sáng ở cả 3 kênh
+    m = cv2.min(cv2.min(img[..., 0], img[..., 1]), img[..., 2])   # chỉ màu trắng mới sáng ở cả 3 kênh
     k = cv2.getStructuringElement(cv2.MORPH_RECT, (15, 15))
     return cv2.morphologyEx(m, cv2.MORPH_TOPHAT, k)
 
