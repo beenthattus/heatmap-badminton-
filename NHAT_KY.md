@@ -202,3 +202,75 @@ Sai ở đâu, sửa thế nào → Bài học**.
   `tim_san.py` chậm; đổi sang `cv2.min`, kết quả y hệt trên 38 ảnh, kiểm tra góc quay từ 63 còn 19 ms/khung.
   `predict` cũng nhanh hơn (12 ms) nhờ `check_input=False`. Clip thử 1280×720 vẫn đứng 1,3 giây ở đoạn cận cảnh.
 - **Bài học:** đo xem chỗ nào chậm trước khi sửa. Chỗ chậm nhất không phải model.
+
+## 27/12 — Tú — Hàm tạo đáp án và hàm lấy điểm chưa khớp ngược nhau
+
+- **Vấn đề:** hai hàm này phải khớp ngược nhau: tạo đốm Gaussian ở `(100, 50)` thì
+  `lay_diem` phải trả về đúng `(100, 50)`. Thử 500 nhãn ngẫu nhiên: sai số trung vị
+  0,596 px, nhưng **lớn nhất 2,553 px**.
+- **Các lựa chọn:** bỏ qua vì 2,5 px cũng nhỏ / tăng bán kính lấy trung bình quanh
+  đỉnh / dò nguyên nhân trước đã.
+- **Chọn gì, vì sao:** dò nguyên nhân trước. Chưa biết sai ở đâu mà đã chỉnh tham số
+  thì chỉ là may rủi. Chia 500 nhãn theo khoảng cách tới mép ảnh để xem.
+- **Kết quả:** sai số chỉ lớn ở nhãn sát mép ảnh. Cách mép dưới 5 px: trung vị 1,83 px;
+  cách mép trên 20 px: trung vị 0,244 px. Nguyên nhân: đốm Gaussian bị mép ảnh cắt mất
+  một nửa nên tính tâm bị kéo lệch vào trong. Tăng bán kính 2 lên 4: trung vị
+  0,596 -> **0,264 px**.
+- **Sai ở đâu, sửa thế nào:** đo thử bán kính 1 đến 6 thì thấy càng to trung vị càng
+  tốt nhưng sai số lớn nhất càng tệ (bán kính 6: trung vị 0,061 mà lớn nhất 3,868 px),
+  vì mép bị cắt nhiều hơn. Chọn 4 là chỗ cân bằng.
+- **Bài học:** thông tin sát mép ảnh mất thật, không sửa được bằng code. Và một con số
+  trung bình đẹp có thể che giấu một nhóm nhỏ sai nặng, phải chia nhóm ra mà xem.
+
+## 27/12 — Tú — Suýt commit 113 MB dữ liệu vào repo
+
+- **Vấn đề:** 8 file `.npz` ảnh đã cắt (113 MB) đặt trong thư mục `Data/`. `.gitignore`
+  chỉ chặn `du_lieu/*`, không chặn `Data/`, nên `git status` hiện `?? Data/`. Bấm
+  "Commit all" trong GitHub Desktop là toàn bộ chui vào lịch sử repo.
+- **Các lựa chọn:** đổi tên thư mục thành `du_lieu/cat/` cho đúng quy ước nhóm / thêm
+  `Data/` vào `.gitignore` / để nguyên rồi nhớ đừng commit.
+- **Chọn gì, vì sao:** thêm `Data/` vào `.gitignore`. Nhanh nhất và không đụng vào dữ
+  liệu. Bỏ cách "nhớ đừng commit" vì đó là chỗ dễ quên nhất.
+- **Kết quả:** `git status` không còn thấy `Data/`.
+- **Sai ở đâu, sửa thế nào:** còn treo — tên thư mục chưa khớp quy ước nhóm.
+  `BAN_GIAO.md` ghi `du_lieu/cat/`, nên các đoạn code mẫu trong đó chạy sẽ không tìm
+  thấy file. Cần thống nhất lại một tên.
+- **Bài học:** file nặng lọt vào lịch sử Git thì rất khó gỡ, phải viết lại lịch sử và
+  cả nhóm phải clone lại. Xem `git status` trước mỗi lần commit.
+
+## 27/12 — Tú — Bắt U-Net học thuộc 20 ảnh trước khi train thật
+
+- **Vấn đề:** train thật 1.207 ảnh mất 2 đến 4 tiếng trên CPU. Cần biết code có lỗi
+  không trước khi bỏ ngần ấy thời gian.
+- **Các lựa chọn:** train thẳng rồi xem kết quả / bắt model học thuộc đúng 20 ảnh trước.
+- **Chọn gì, vì sao:** học thuộc 20 ảnh. Không thuộc nổi 20 ảnh thì chắc chắn code có
+  lỗi, biết sau 4 phút thay vì 4 tiếng. Cố tình không dùng augmentation và không có tập
+  val: ở phép thử này học thuộc lòng là dấu hiệu tốt, không phải dấu hiệu xấu.
+- **Kết quả:** ĐẠT. Sai số trung vị **0,35 px** sau 120 vòng, bám sát trần lý thuyết
+  0,264 px của chính hai hàm mã hoá. Nghĩa là đáp án đặt đúng chỗ, hai kênh ảnh không
+  bị đảo, hàm phạt viết đúng.
+- **Sai ở đâu, sửa thế nào:** bất ngờ là 10 vòng đầu điểm phạt giảm 13 lần (0,366 ->
+  0,028) mà sai số vẫn 45 px; vòng 20 đến 40 điểm phạt vẫn giảm đều mà sai số còn tăng
+  (45 -> 75 px). Mãi vòng 60 mới vỡ oà (13,97 -> 1,81 px). Lý do: giai đoạn đầu model
+  mới chỉ học được "tô gần hết bản đồ màu đen", đủ để hạ điểm phạt nhưng chưa vẽ nổi
+  cái đốm nào, nên `argmax` chỉ vớ được vệt nhiễu.
+- **Bài học:** điểm phạt (loss) không phải thước đo thật. Phải luôn in kèm sai số pixel
+  hoặc mét. Nếu chỉ nhìn loss sẽ tưởng model học tốt ngay từ vòng 1 và không bao giờ
+  phát hiện 50 vòng đầu nó chẳng làm được gì.
+
+## 27/12 — Tú — CPU quá chậm để train, chuyển lên Colab
+
+- **Vấn đề:** đo từ phép thử trên, 1 vòng với 1.207 ảnh mất khoảng 2,5 phút. 50 vòng
+  là 2 tiếng, 100 vòng là 4 tiếng. Phải train hai lần (có và không có đường nối tắt)
+  nên thành 4 đến 8 tiếng. Còn 2 ngày tới hạn nộp.
+- **Các lựa chọn:** train trên máy nhưng giảm số vòng xuống 20-30 / đưa lên Google Colab
+  dùng GPU miễn phí / thu nhỏ model cho nhẹ.
+- **Chọn gì, vì sao:** Colab. Trên GPU rút còn khoảng 10 đến 20 phút mỗi lần. Hai cách
+  kia đều làm hỏng chất lượng model chỉ để tiết kiệm thời gian máy, trong khi GPU miễn
+  phí có sẵn.
+- **Kết quả:** chưa làm.
+- **Cần kiểm tra:** bản nộp vẫn phải chạy được trên máy không GPU. Đã đo **37 ms mỗi
+  ảnh** trên CPU, video 10 phút (3.000 khung ở 5 khung/giây) mất khoảng 2 phút. Không vi
+  phạm đề bài: train trên GPU và chạy trên CPU là hai việc khác nhau.
+- **Bài học:** đo tốc độ trước khi train, không phải sau. Phép thử 20 ảnh cho luôn con
+  số để ước lượng thời gian train thật.

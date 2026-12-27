@@ -6,6 +6,9 @@
 du_lieu/*
 *.zip
 
+# Anh da cat tu buoc 4 (113 MB). Tao lai bang buoc4_cat_san.py
+Data/
+
 # Rieng file nhan van day len, vi chi 546 KB va ca nhom can dung chung
 !du_lieu/nhan.csv
 
@@ -14,6 +17,9 @@ du_lieu/*
 *.mkv
 *.avi
 *.mov
+
+# Ghi chép màn hình lúc train, tạo lại được bằng cách chạy lại
+*.log
 
 # Rác Python sinh ra khi chạy
 __pycache__/
