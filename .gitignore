@@ -36,6 +36,12 @@ checkpoints/
 Thumbs.db
 desktop.ini
 
+# File tam cua Microsoft Word, sinh ra luc dang mo file .docx. Da co mot file
+# ~WRL0003.tmp nang 1,1 MB lo bi commit, nen chan san.
+~WRL*.tmp
+~$*
+*.tmp
+
 # Ket qua chay thu (heatmap, video kiem tra). Tao lai bang chay_video.py.
 # Viet "ket_qua/*" chu khong phai "ket_qua/": Git khong di vao thu muc da bi
 # chan, nen chan ca thu muc thi dong "!" ben duoi se vo tac dung.
