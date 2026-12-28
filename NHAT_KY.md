@@ -403,3 +403,40 @@ Sai ở đâu, sửa thế nào → Bài học**.
   lẻ thì cái logo là câu trả lời hợp lý. Chỉ khi **đặt các khung cạnh nhau** mới thấy
   vô lý: không ai chạy 21 m/s. Đây đúng là lý do bài học Search có mặt trong môn này —
   liên hệ AI Agent: đoán từng ảnh = *simple reflex agent*, thêm lịch sử = *model-based*.
+
+---
+
+## 28/12 — Suýt kết luận ngược vì chấm điểm nhầm model
+
+- **Vấn đề:** bắt đầu viết báo cáo, cần số liệu Random Forest để so với U-Net. Tôi nạp
+  `model_da_train/random_forest.joblib` rồi chấm trên tran06 bằng `cham_diem.py`.
+  Kết quả: **0,073 m**, tốt hơn U-Net (0,085 m). Định viết "Random Forest chính xác
+  hơn U-Net" vào báo cáo.
+- **Các lựa chọn:** tin con số vừa đo / đọc mã nguồn xem file model đó được train
+  thế nào.
+- **Chọn gì, vì sao:** đọc mã nguồn. Kết quả trái với mong đợi thì phải kiểm tra lại
+  cách đo trước, chứ không phải kiểm tra lại mong đợi.
+- **Kết quả:** `random_forest.py` dòng 159–161 train **bản cuối bằng cả 8 trận**, kèm
+  đúng câu ghi chú của Nam Phong: *"Không chấm lại bản này, vì nó đã học cả val và
+  test, sai số sẽ thấp giả."* Tức model đã **học thuộc tran06**.
+
+  Tôi train lại bản chỉ học 5 trận train, dùng chính các hàm của Nam Phong, không ghi
+  đè file model của bạn ấy. Cùng tập val tran06, 246 ảnh:
+
+  | Bản Random Forest | Trung vị | < 0,5 m |
+  | :--- | ---: | ---: |
+  | Học cả 8 trận | 0,073 m | 96,3% |
+  | **Chỉ học 5 trận** | **0,179 m** | **88,2%** |
+
+  Chênh 2,5 lần. Sự thật là **U-Net chính xác hơn Random Forest 2,1 lần**
+  (0,085 so với 0,179 m), ngược hẳn với con số ban đầu.
+- **Sai ở đâu, sửa thế nào:** sai ở chỗ tôi chấm điểm một file model mà **không hỏi
+  file đó được train bằng dữ liệu nào**. Thước đo đúng, dữ liệu đúng, nhưng model sai.
+  Sửa bằng cách train lại bản chỉ học tập train rồi mới chấm. Trong báo cáo mục 6.4 có
+  nêu thẳng cả hai con số và lý do chênh lệch.
+- **Bài học:** train bản cuối bằng toàn bộ dữ liệu là **đúng** — nhiều dữ liệu thì chạy
+  trên video lạ sẽ tốt hơn. Sai là ở chỗ đem chính bản đó đi chấm điểm. Hai việc này
+  phải tách bạch: **một model để báo cáo con số, một model để đem nộp.**
+  Và điều cứu tôi không phải sự cẩn thận, mà là **dòng ghi chú Nam Phong để lại trong
+  code**. Viết một câu giải thích lúc đó tốn 10 giây, hôm nay nó chặn được một kết
+  luận sai trong báo cáo nộp thầy.
