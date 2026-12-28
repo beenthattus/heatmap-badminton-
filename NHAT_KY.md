@@ -551,3 +551,40 @@ Sai ở đâu, sửa thế nào → Bài học**.
 - **Bài học:** một video so sánh nói được những thứ bảng số không nói được. Bảng ghi
   "CNN trung vị 0,133 m" không cho biết CNN không bao giờ tự nhận là mình sai; phải
   nhìn cột đếm đứng im suốt 60 giây mới thấy.
+
+---
+
+## 28/12 — Video xuất ra bị giật, và cái bẫy codec
+
+- **Vấn đề:** `so_sanh_3_model.py` xuất video giật. Nguyên nhân: script ghi **một khung
+  hình cho mỗi lần đoán**, mà model chỉ đoán 5 lần/giây, nên video ra đúng 5 fps.
+- **Các lựa chọn:** (a) bắt model đoán 30 lần/giây — tốn gấp 6 lần thời gian, vô nghĩa vì
+  heatmap không cần dày đến thế; (b) giữ 5 lần đoán nhưng **ghi 30 khung/giây**, giữa hai
+  lần đoán cho chấm trượt dần từ điểm cũ sang điểm mới.
+- **Chọn gì, vì sao:** chọn (b). `chay_video.py` của Nam Phong đã làm đúng cách này từ
+  trước, tôi chỉ quên mang sang. Đo lại: chấm di chuyển 0,3–1,3 pixel mỗi khung, đều, không
+  còn nhảy cóc.
+- **Kết quả, và cái bẫy:** ghi 30 fps là gấp 6 lần số khung, nên tôi đổi sang codec `avc1`
+  (H.264) cho nhẹ. File **phình từ 7,4 MB lên 234 MB** cho cùng một video 60 giây.
+
+  Nguyên nhân: máy thiếu thư viện `openh264-2.5.0-win64.dll`. OpenCV **vẫn mở
+  VideoWriter thành công**, không báo lỗi, chỉ in một dòng cảnh báo lẫn giữa các dòng khác,
+  rồi ghi ra file gần như không nén — 133 KB mỗi khung thay vì 6,8 KB.
+
+  | Codec | Dung lượng, video 60 giây 30 fps |
+  | :--- | ---: |
+  | `avc1` (thiếu thư viện) | 234 MB |
+  | **`mp4v`** | **12 MB** |
+
+  Quay lại `mp4v`, thêm tham số chọn fps.
+- **Sai ở đâu, sửa thế nào:** tôi thử codec bằng **ảnh nhiễu ngẫu nhiên**. Nhiễu thì không
+  nén được bằng cách nào cũng vậy, nên `avc1` chỉ hơn `mp4v` 17% và tôi tưởng nó ổn. Video
+  thật có các khung giống nhau liên tiếp, đó mới là chỗ codec thể hiện — và là chỗ `avc1`
+  hỏng hoàn toàn. Phải thử bằng dữ liệu thật.
+- **Bài học:** một thư viện thiếu không phải lúc nào cũng làm chương trình dừng; có khi nó
+  chỉ làm kết quả tệ đi âm thầm. Và khi đo một thứ, phải đo bằng **dữ liệu giống thật**,
+  không phải dữ liệu ngẫu nhiên cho tiện.
+
+  Cũng ghi lại hai ước tính sai của tôi để lần sau dè dặt hơn: tôi đoán `test3.mp4` chạy
+  15–17 phút, thực tế **20,7 phút**; đoán file nặng 200 MB, thực tế **459 MB**. Cả hai đều
+  do suy ra từ video 576×576 rồi áp cho video 1280×720.

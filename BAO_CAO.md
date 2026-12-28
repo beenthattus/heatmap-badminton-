@@ -5,9 +5,12 @@
 
 > **Ghi chú nội bộ — không in vào bản nộp.**
 >
-> File này gộp từ `Bao cao Heatmap.docx` (28/12, 21h) và đã sửa các lỗi số liệu nêu ở
-> cuối file. Bản Word hiện **11 trang**, đề bài cho tối đa **10**, nên phải cắt bớt.
-> Chỗ cắt được đánh dấu `[CẮT ĐƯỢC]`. Hình ảnh vẫn nằm trong bản Word.
+> File này gộp từ `Bao cao Heatmap.docx` (28/12, 21h), đã sửa lỗi số liệu, thêm mục 5.2
+> (kết quả tập test) và mục 6.4 (chạy thử video thật). Hình ảnh vẫn nằm trong bản Word.
+>
+> **Độ dài: ước khoảng 12,5 trang, giới hạn là 10 — cần cắt khoảng 1.000 từ.**
+> Mục dài nhất: 4.3 U-Net 784 từ (đã cắt từ 919), 4.1 Random Forest 703, 4.2 CNN 537.
+> Mục 4 chiếm 40% báo cáo nên chỗ cắt phải nằm ở đó.
 
 ---
 
@@ -458,10 +461,24 @@ dồn theo chiều dọc sân thì biết A thiên về bên nào: ở tran06, 4
 *Hình 4. Heatmap nửa sân gần, vẽ từ nhãn do nhóm em gán, không phải từ dự đoán của mô
 hình. Đường đen là lưới.*
 
-Với một video thử dài 60 giây, chương trình dùng Random Forest chạy hết 36 giây trên CPU.
-Trong 299 khung được xét, 156 khung bị bỏ vì là cận cảnh hoặc phát lại, 14 khung bị bỏ vì
-mô hình không chắc, còn **129 khung (43%)** được dùng để vẽ. Tỉ lệ này được in kèm heatmap
-để người xem biết nên tin kết quả đến đâu.
+Nhóm em chạy thử trên hai loại video, và tỉ lệ khung dùng được khác nhau rất xa:
+
+| | Clip highlight 60 giây | Trận đầy đủ 13,2 phút |
+| :--- | ---: | ---: |
+| Số khung được xét | 299 | 3.955 |
+| Bỏ vì cận cảnh hoặc phát lại | 156 (52%) | **297 (7,5%)** |
+| Khung dùng để vẽ heatmap | 137 (46%) | **3.565 (90%)** |
+
+Clip highlight liên tục cắt sang cận cảnh và quay chậm nên chỉ dùng được 46%; trận đầy đủ
+có những pha dài liên tục nên dùng được **90%**. Vì đề bài cho video khoảng 10 phút, con số
+đúng với điều kiện chạy thật là 90%. Tỉ lệ này được in kèm heatmap để người xem biết nên
+tin kết quả đến đâu.
+
+Trận 13,2 phút nói trên quay ở Sydney, sân và ánh sáng khác hẳn tám trận trong tập dữ liệu,
+mà chương trình vẫn bám đúng chân VĐV suốt cả trận. Đây cũng là phép thử cho hai điều mà
+clip ngắn không kiểm tra được: bốn góc sân và ảnh sân trống đều chỉ tính **một lần** ở đầu
+video. Nếu camera xê dịch hoặc ánh sáng đổi thì heatmap sẽ nhoè; thực tế cả ba mô hình đều
+cho một vùng nóng gọn, và đồng ý với nhau trong khoảng 10 cm.
 
 ---
 
