@@ -85,25 +85,25 @@ Làm từng bước, mỗi bước kiểm tra xong mới sang bước sau.
 
 Hiện `chay_video.py` chỉ lưu toạ độ, vứt mất thời gian và độ tin cậy. Mà **bộ lọc cần cả ba**: không có thời gian thì không tính được tốc độ.
 
-May là hai thứ đó đã được tính sẵn ở **dòng 71**:
+May là hai thứ đó đã được tính sẵn rồi, ở dòng gán `nay`:
 
 ```python
 nay = (x, y, tin_cay, i / fps)      # da co du 4 so
 ```
 
-**Sửa dòng 81**, bỏ đi chữ `[:2]`:
+**Sửa dòng `kq["diem_px"].append(...)`**, bỏ đi chữ `[:2]`:
 
 ```python
 kq["diem_px"].append(nay)           # truoc la nay[:2]
 ```
 
-**Sửa kèm dòng 83**, nếu không sẽ lỗi ngay (vì `image_to_court` chỉ nhận toạ độ):
+**Sửa kèm dòng vẽ heatmap dần trên cửa sổ** (dòng có `thu_cao(draw_heatmap(...))`), nếu không sẽ lỗi ngay, vì `image_to_court` chỉ nhận toạ độ:
 
 ```python
 heatmap = thu_cao(draw_heatmap(image_to_court(H, [d[:2] for d in kq["diem_px"]])))
 ```
 
-**Sửa kèm dòng 154** tương tự.
+**Sửa kèm dòng vẽ heatmap cuối cùng** trong hàm `main` tương tự.
 
 *Kiểm tra:* chạy `python chay_video.py video/thu_2phut.mp4`, chương trình vẫn ra heatmap y như trước, không lỗi.
 
@@ -208,7 +208,7 @@ Nếu không kịp làm phần nhiều ứng viên thì cứ để một ứng v
 
 ## 4. Cắm vào `chay_video.py` chỗ nào
 
-Hiện **dòng 154**:
+Trong hàm `main`, hiện đang là:
 
 ```python
 heatmap = draw_heatmap(image_to_court(H, diem_px))
@@ -225,13 +225,15 @@ for doan in cat_doan(diem_px):                      # buoc 2
 heatmap = draw_heatmap([(d[0], d[1]) for d in diem_loc])
 ```
 
-**Để nguyên heatmap vẽ dần trên cửa sổ (dòng 83) — đừng lọc ở đó.** Lý do: lúc đang chạy chưa biết điểm sau là gì nên không tính được tốc độ về phía trước. Heatmap trên cửa sổ chỉ để xem cho vui; heatmap **cuối cùng** mới là sản phẩm, và chỉ chỗ đó cần lọc.
+**Để nguyên heatmap vẽ dần trên cửa sổ — đừng lọc ở đó.** Lý do: lúc đang chạy chưa biết điểm sau là gì nên không tính được tốc độ về phía trước. Heatmap trên cửa sổ chỉ để xem cho vui; heatmap **cuối cùng** mới là sản phẩm, và chỉ chỗ đó cần lọc.
 
-Nên in thêm một dòng vào phần thống kê cuối (quanh dòng 165):
+Nên in thêm một dòng vào phần thống kê cuối, cạnh dòng *"Bo, model khong chac"*:
 
 ```python
 print(f"Bo, quy dao vo ly         : {len(diem_px) - len(diem_loc)}")
 ```
+
+> Hướng dẫn này cố ý **không ghi số dòng**, vì `chay_video.py` còn đang được sửa (Tú vừa thêm phần chọn model nên số dòng đã lệch một lần rồi). Tìm theo nội dung dòng cho chắc.
 
 Nên để bộ lọc trong **một file riêng**, ví dụ `loc_quy_dao.py`, rồi `chay_video.py` chỉ `import`. Dễ kiểm tra riêng, và cả ba model dùng chung một bộ lọc y hệt — đúng yêu cầu *"cách chấm điểm phải giống hệt"*.
 

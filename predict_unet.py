@@ -15,7 +15,10 @@ import torch
 
 from unet import UNet, dua_vao_model, lay_diem
 
-MAC_DINH = Path("model_da_train") / "unet.pt"
+# Duong dan TUYET DOI (tinh tu vi tri file nay), khong phai tuong doi: nguoi dung
+# co the chay chuong trinh tu bat ki thu muc nao.
+GOC = Path(__file__).resolve().parent
+MAC_DINH = GOC / "model_da_train" / "unet.pt"
 _model = None
 _thong_tin = None
 
@@ -63,7 +66,7 @@ if __name__ == "__main__":
     import time
 
     print("Thong tin model:", nap())
-    d = np.load(Path("Data") / "tran06.npz")
+    d = np.load(GOC / "Data" / "tran06.npz")
     lay = d["dung"] & ~np.isnan(d["nhan"][:, 0])
     anh, nhan = d["anh"][lay][:64].astype(np.float32) / 255, d["nhan"][lay][:64]
 

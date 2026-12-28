@@ -1,6 +1,8 @@
 """Video -> heatmap vung hoat dong cua VDV A (nguoi o nua san gan camera).
 
 Chay:    bam nut Run (dung video ghi o dong VIDEO), hoac  python chay_video.py video/2.mp4
+         Chuong trinh se hoi chon model nao trong 3 model cua nhom.
+         Muon bo qua cau hoi thi ghi them so:  python chay_video.py video/2.mp4 1
 Hien:    cua so gom video dang bam chan A | heatmap ve dan theo tung khung
          Cham xanh = dung, cham do = bo vi model khong chac.
          Phim q hoac nut X: tat cua so, chuong trinh van chay not (nhanh hon vi khoi cho).
@@ -14,6 +16,7 @@ ngam (mot "luong" rieng) va di truoc vai giay, nen phan hien khong phai dung lai
 Cac buoc: tim goc san -> tao san trong -> voi moi khung: tru nen, cat nua san gan,
 model doan chan A -> doi ve anh goc -> doi sang met -> ve heatmap.
 """
+import importlib
 import sys
 import time
 from pathlib import Path
@@ -24,13 +27,20 @@ import cv2
 import numpy as np
 
 GOC = Path(__file__).resolve().parent
-sys.path[:0] = [str(GOC / "xu_ly_anh"), str(GOC / "random_forest")]
+sys.path[:0] = [str(GOC / "xu_ly_anh"), str(GOC / "random_forest"), str(GOC / "cnn")]
 from buoc2_tim_goc import FPS, KHOP_SAN, SO_KHUNG, ghi_anh, lay_khung, tim_goc_quay
 from buoc3_tru_nen import SO_ANH, tao_nen
 from buoc4_cat_san import cat_sang_goc, tien_xu_ly, tinh_khung_cat
 from heatmap_bev import draw_heatmap, image_to_court
-from random_forest import predict          # doi model khac thi chi sua dong nay
 from tim_san import frame_score
+
+# Ba model cua nhom. Ca ba deu co ham predict(anh) -> x, y, do_tin_cay giong het nhau
+# (claude.md muc 6), nen doi model chi la doi cho lay ham predict, khong phai sua gi them.
+MODEL = {
+    "1": ("U-Net", "predict_unet"),
+    "2": ("CNN", "predict_cnn"),
+    "3": ("Random Forest", "random_forest"),
+}
 
 VIDEO = GOC / "video" / "2.mp4"          # <-- doi ten video o day neu dung nut Run
 RA = GOC / "ket_qua"
@@ -42,13 +52,34 @@ DEM_TRUOC = 60                          # tinh truoc toi da 60 khung hinh (khoan
 TIN_CAY = 0.5
 
 
+def chon_model(so=None):
+    """Hien 3 lua chon, tra ve ham predict cua model nguoi dung chon.
+
+    so = None thi hoi; dua san so (vi du "1") thi chay thang, de con chay tu dong duoc.
+    """
+    if so is None:
+        print("\nChon model:")
+        for k, (ten, _) in MODEL.items():
+            print(f"  {k}. {ten}")
+        try:
+            so = input("Nhap so roi bam Enter (de trong = 1, U-Net chinh xac nhat): ").strip()
+        except EOFError:        # chay tu dong, khong co ai go phim
+            so = ""
+        so = so or "1"
+    if so not in MODEL:
+        raise SystemExit(f"LOI: '{so}' khong hop le. Chi nhan 1, 2 hoac 3.")
+    ten, ten_module = MODEL[so]
+    print(f"Model: {ten}\n")
+    return importlib.import_module(ten_module).predict
+
+
 def thu_cao(anh):
     """Dua anh ve cung chieu cao CAO_HIEN de ghep canh nhau. Be rong lam chan cho file video."""
     rong = round(anh.shape[1] * CAO_HIEN / anh.shape[0] / 2) * 2
     return cv2.resize(anh, (rong, CAO_HIEN), interpolation=cv2.INTER_AREA)
 
 
-def tinh(video, H, nen, hang_doi, kq):
+def tinh(video, H, nen, hang_doi, kq, predict):
     """Chay ngam: doan vi tri A, ghep hinh video | heatmap, bo vao hang_doi cho phan hien lay ra."""
     cao, rong = nen.shape[:2]
     khung_cat = tinh_khung_cat(H, rong, cao)
@@ -112,7 +143,9 @@ def cho_phim(giay):
     return True
 
 
-def main(video):
+def main(video, so_model=None):
+    predict = chon_model(so_model)      # hoi ngay dau, de khong mat cong cho roi moi bao loi
+
     # 1. Tim goc san, roi tao anh san trong tu cac khung dung goc quay
     print("1/3 Tim goc san...", flush=True)
     H, phieu = tim_goc_quay(lay_khung(video, SO_KHUNG))
@@ -129,7 +162,7 @@ def main(video):
     RA.mkdir(exist_ok=True)
     hang_doi, hien = Queue(DEM_TRUOC), True
     kq = {"diem_px": [], "xet": 0, "dung_goc": 0, "xong": False}
-    luong = Thread(target=tinh, args=(video, H, nen, hang_doi, kq), daemon=True)
+    luong = Thread(target=tinh, args=(video, H, nen, hang_doi, kq, predict), daemon=True)
     luong.start()
     while luong.is_alive() and not hang_doi.full():      # doi tinh truoc mot it roi moi hien
         time.sleep(0.05)
@@ -172,4 +205,5 @@ def main(video):
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]) if len(sys.argv) > 1 else VIDEO)
+    main(Path(sys.argv[1]) if len(sys.argv) > 1 else VIDEO,
+         sys.argv[2] if len(sys.argv) > 2 else None)

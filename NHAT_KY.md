@@ -475,3 +475,44 @@ Sai ở đâu, sửa thế nào → Bài học**.
   một chuỗi xử lý, bước bỏ dữ liệu đi không chỉ làm ít dữ liệu lại, nó còn **để lại dấu
   vết** mà bước sau có thể dùng. Và đừng viết phần "cách kiểm tra" trong tài liệu bàn
   giao bằng con số mình đoán; chạy thử rồi hãy viết.
+
+---
+
+## 28/12 — Cho người chạy tự chọn model, và hai lỗi lộ ra khi làm
+
+- **Vấn đề:** `chay_video.py` cố định model ở dòng `from random_forest import predict`,
+  kèm ghi chú "đổi model khác thì chỉ sửa dòng này". Nhưng bản trên GitHub — bản thầy
+  sẽ tải về chạy — đang gọi Random Forest, là model **yếu nhất** trong ba (0,179 m so
+  với 0,085 m của U-Net). Đổi dòng đó nghĩa là chốt model đem nộp, mà đó là quyết định
+  của cả nhóm.
+- **Các lựa chọn:** (a) đổi dòng đó sang U-Net rồi commit; (b) để nguyên; (c) cho người
+  chạy **tự chọn** lúc chạy.
+- **Chọn gì, vì sao:** chọn (c). Vừa không phải chốt model nào đem nộp, vừa cho thầy so
+  ba model trên cùng một video bằng cách chạy ba lần. Làm được vì cả ba model đã có
+  chung giao diện `predict(anh) -> x, y, do_tin_cay` từ đầu — đúng cái mà claude.md mục
+  6 bắt buộc. Nếu ba nhóm viết ba kiểu gọi khác nhau thì không làm được việc này.
+- **Kết quả:** thêm ô `MODEL` và hàm `chon_model()`. Chạy `python chay_video.py video.mp4`
+  thì hiện menu 3 lựa chọn; ghi thêm số (`... video.mp4 2`) thì chạy thẳng, không hỏi;
+  không có ai gõ phím thì tự chọn U-Net. Đã chạy thử cả 3 lựa chọn và một đoạn video
+  12 giây từ thư mục khác, ra heatmap đúng, 60/60 khung.
+- **Sai ở đâu, sửa thế nào:** làm việc này lộ ra **hai lỗi**.
+
+  *Lỗi 1, trong file của tôi.* `predict_unet.py` ghi `MAC_DINH = Path("model_da_train")
+  / "unet.pt"` — đường dẫn **tương đối**, nên chỉ chạy được khi đứng đúng trong thư mục
+  gốc. Nam Phong (`random_forest.py`) và nhóm CNN (`predict_cnn.py`) đều dùng
+  `Path(__file__).resolve().parent`, chỉ mình tôi sai. Lỗi này sẽ không bao giờ lộ ra
+  khi tôi tự chạy, vì tôi luôn chạy từ thư mục gốc — chỉ lộ ra khi thầy chạy từ chỗ
+  khác, lúc đó thì muộn rồi. Đã sửa sang đường dẫn tuyệt đối.
+
+  *Lỗi 2, cách tôi sửa code.* Tôi sửa file bằng script thay chuỗi. Một phép thay thế
+  tìm `args=(video, H, nen, hang_doi, kq))` nhưng chuỗi thật là
+  `args=(video, H, nen, hang_doi, kq), daemon=True)`. Không khớp, và vì chỗ đó tôi quên
+  đặt `assert` nên nó **im lặng không làm gì**. Các phép thay thế khác có `assert` thì
+  chạy đúng, nên file vẫn hợp lệ cú pháp, vẫn chạy được, chỉ đổ lỗi lúc chạy tới dòng
+  đó: `tinh() missing 1 required positional argument`.
+- **Bài học:** sửa code bằng thay chuỗi thì **phải kiểm tra số lần khớp**, không khớp
+  phải dừng và báo lỗi. Thay chuỗi thất bại trong im lặng nguy hiểm hơn thay chuỗi
+  thất bại ồn ào, vì nó để lại một file trông vẫn đúng. Và lỗi đường dẫn tương đối dạy
+  một điều rộng hơn: những lỗi chỉ lộ ra **trên máy người khác** thì chính mình không
+  bao giờ gặp. Cách duy nhất để tìm là cố tình chạy khác đi — ở đây là chạy từ một
+  thư mục khác.

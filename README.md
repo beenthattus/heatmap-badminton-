@@ -43,6 +43,24 @@ Từ một video ra heatmap:
 python chay_video.py duong/dan/toi/video.mp4
 ```
 
+Chương trình sẽ hỏi chạy bằng model nào:
+
+```
+Chon model:
+  1. U-Net
+  2. CNN
+  3. Random Forest
+Nhap so roi bam Enter (de trong = 1, U-Net chinh xac nhat):
+```
+
+Bấm thẳng Enter là chạy U-Net — model chính xác nhất trong ba (xem bảng ở mục
+[Kết quả](#kết-quả)). Muốn bỏ qua câu hỏi thì ghi số vào sau
+tên video:
+
+```
+python chay_video.py duong/dan/toi/video.mp4 2      # chay CNN, khong hoi
+```
+
 Video **không nằm trong repo** vì quá nặng. Dùng video đánh đơn bất kì, quay từ
 **phía sau sân** kiểu truyền hình, thấy đủ bốn góc sân.
 
@@ -57,8 +75,8 @@ Lúc chạy có một cửa sổ: trái là trận đấu với chấm bám châ
 **đỏ** = model không chắc nên bỏ), phải là heatmap. Bấm `q` để tắt cửa sổ —
 chương trình vẫn chạy tiếp và nhanh hơn hẳn.
 
-Muốn đổi sang model khác thì sửa **đúng một dòng**, dòng 32 của `chay_video.py`.
-Ba model đều có chung hàm `predict(ảnh) -> x, y, độ_tin_cậy` nên thay được cho nhau.
+Ba model thay được cho nhau vì cùng có một hàm `predict(ảnh) -> x, y, độ_tin_cậy`.
+Muốn thêm model thứ tư thì chỉ cần thêm một dòng vào ô `MODEL` đầu `chay_video.py`.
 
 Chạy riêng từng bước xử lý ảnh:
 
@@ -141,7 +159,28 @@ Riêng tran05 là ảnh **1920 × 1080**, bảy trận còn lại 1280 × 720. C
 
 ## Kết quả
 
-> Chưa chạy. Bảng so sánh ba model sẽ điền sau ngày 27/12.
+Chấm trên tập **val = tran06** (246 ảnh), bằng `python cham_test.py val`. Cả ba model
+đi qua **cùng một hàm tiền xử lý** và **cùng một thước đo**, nên so được với nhau.
+
+| | Random Forest | CNN | **U-Net** | U-Net không nối tắt |
+| :--- | ---: | ---: | ---: | ---: |
+| Sai số trung vị | 0,179 m | 0,133 m | **0,085 m** | 0,092 m |
+| Tỉ lệ sai < 0,5 m | 88,2 % | 96,3 % | **98,8 %** | 98,4 % |
+| Sai nhiều nhất | 2,47 m | **1,20 m** | 2,02 m | 1,92 m |
+| Số trọng số | 200 cây / 380.560 nút | 1.599.938 | **473.569** | 427.489 |
+| Dung lượng file | 7,3 MB | 6,4 MB | **1,9 MB** | 1,7 MB |
+| Thời gian mỗi ảnh (CPU) | **4 ms** | 46 ms | 38 ms | 32 ms |
+
+U-Net chính xác hơn Random Forest 2,1 lần và nhẹ hơn cả ba. Random Forest chạy nhanh
+nhất, gấp 10 lần hai model kia. Thí nghiệm bỏ đường nối tắt (skip connection) của U-Net
+làm sai số tăng từ 0,085 lên 0,092 m, tức đường nối tắt có tác dụng thật.
+
+Bảng điểm kèm mã băm của từng file model: [`ket_qua/diem_val.md`](ket_qua/diem_val.md).
+
+> Random Forest chấm ở đây là bản **chỉ học tran01–05**. Bản `random_forest.joblib` đem
+> nộp đã học cả 8 trận nên không chấm được — nó đã nhìn thấy tran06.
+>
+> **Tập test (tran07, tran08) chưa mở.** Chỉ mở một lần, khi cả ba nhóm đã chốt model.
 
 ## Phân công
 
