@@ -6,7 +6,7 @@
 >
 > | Mục | Trang | Người viết | Tình trạng |
 > | :--- | :---: | :--- | :--- |
-> | 1. Đặt vấn đề | 0,5 | Tú | ⬜ |
+> | 1. Đặt vấn đề | 0,5 | Tú | ✅ |
 > | 2. Dữ liệu | 1,0 | Nam Phong, Vũ | ⬜ |
 > | 3. Tiền xử lý ảnh | 1,5 | Nam Phong, Vũ | ⬜ |
 > | 4. Mô hình U-Net | 1,5 | Tú | ✅ |
@@ -15,6 +15,62 @@
 > | 7. So sánh ba mô hình | 1,0 | Tú | 🔸 thiếu CNN |
 > | 8. Lọc quỹ đạo và heatmap | 1,0 | Vũ, Tùng, Thanh Phong | ⬜ |
 > | 9. Hạn chế và hướng phát triển | 0,5 | Cả nhóm | 🔸 |
+
+---
+
+# 1. Đặt vấn đề
+
+## 1.1. Bài toán
+
+Từ một video cầu lông đánh đơn khoảng 10 phút quay từ phía sau sân theo góc truyền
+hình, chương trình trả về một **heatmap 2D nhìn từ trên xuống** cho thấy vận động viên
+A — người ở nửa sân gần camera — hay đứng ở đâu. Hai vận động viên đổi sân giữa trận
+thì vẫn tính người đang ở nửa sân gần.
+
+## 1.2. Hai thứ cùng tên "heatmap"
+
+Trong báo cáo này, chữ *heatmap* xuất hiện ở hai chỗ với hai nghĩa khác hẳn nhau. Chúng
+tôi phân biệt ngay từ đầu để tránh hiểu lầm:
+
+| | **Heatmap sản phẩm** | **Bản đồ nhiệt trung gian** |
+| :--- | :--- | :--- |
+| Là gì | Kết quả cuối cùng của chương trình | Cách riêng của mô hình U-Net để tìm bàn chân |
+| Vẽ từ | Hàng nghìn vị trí gom suốt cả video | Một khung hình |
+| Kích thước | Sơ đồ sân 9,1 × 16,4 m | 96 × 160 pixel |
+| Một điểm sáng nghĩa là | "VĐV **đã đứng** ở đây bao nhiêu lần" | "chân VĐV **đang** ở đây không" |
+
+Đề bài yêu cầu **heatmap sản phẩm**. Nó được vẽ ở bước cuối cùng, sau khi mô hình đã
+làm xong việc, bằng hàm `draw_heatmap()` dùng chung cho cả ba mô hình.
+
+**Bản đồ nhiệt trung gian chỉ là kỹ thuật nội bộ của U-Net**, không phải yêu cầu của đề
+bài. Random Forest tìm bàn chân theo cách hoàn toàn khác và không hề sinh ra bản đồ nào.
+Mục 4.1 giải thích vì sao U-Net chọn cách đó.
+
+## 1.3. Quy trình
+
+```
+Mỗi khung hình:  ảnh → 4 góc sân → trừ nền → cắt nửa sân gần
+                      → MÔ HÌNH → (x, y, độ tin cậy)
+                      → đổi về ảnh gốc → đổi sang mét → bỏ vào danh sách
+
+Hết video:       danh sách ~3.000 vị trí → lọc quỹ đạo → HEATMAP SẢN PHẨM
+```
+
+Mọi mô hình đều phải theo cùng một giao diện, để thay cho nhau được mà không phải sửa
+phần còn lại của chương trình:
+
+```python
+def predict(anh):
+    # anh: ảnh đã cắt (192, 320, 2), giá trị 0-1
+    return x, y, do_tin_cay        # ba con số, không phải heatmap
+```
+
+## 1.4. Vì sao làm ba mô hình
+
+Nhóm giải **cùng một bài toán** bằng ba mô hình khác nhau: U-Net, CNN và Random Forest.
+Dữ liệu, cách tiền xử lý, giao diện và thước đo đều giữ **giống hệt nhau** — chỉ ô
+`MÔ HÌNH` thay đổi. Nhờ vậy chênh lệch kết quả giữa ba mô hình phản ánh đúng sự khác
+nhau của bản thân mô hình, chứ không phải của dữ liệu hay cách đo.
 
 ---
 
