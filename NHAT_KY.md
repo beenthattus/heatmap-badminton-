@@ -516,3 +516,38 @@ Sai ở đâu, sửa thế nào → Bài học**.
   một điều rộng hơn: những lỗi chỉ lộ ra **trên máy người khác** thì chính mình không
   bao giờ gặp. Cách duy nhất để tìm là cố tình chạy khác đi — ở đây là chạy từ một
   thư mục khác.
+
+---
+
+## 28/12 — So sánh ba model trên cùng một video
+
+- **Vấn đề:** cần video demo cho thấy ba model khác nhau thế nào khi chạy thật, không
+  chỉ là bảng số trong báo cáo.
+- **Các lựa chọn:** (a) chạy `chay_video.py` ba lần, mỗi lần một model, rồi ghép ba
+  video lại; (b) viết một script chạy cả ba model trong **một lượt**.
+- **Chọn gì, vì sao:** chọn (b). Chạy ba lần riêng thì mỗi lần `tao_nen` lấy một bộ
+  khung khác nhau, nên ảnh sân trống khác nhau, vùng cắt có thể lệch. Ba model sẽ nhận
+  ba ảnh hơi khác nhau và so sánh không còn công bằng. Chạy một lượt thì cả ba nhận
+  **đúng cùng một mảng** `tien_xu_ly(khung, nen, kc)`. Tiện thể cũng nhanh hơn, vì bước
+  tìm góc sân và tạo nền chỉ làm một lần.
+- **Kết quả:** `so_sanh_3_model.py`, chạy 60 giây video hết 39 giây. Bố cục: một khung
+  hình với ba chấm ba màu chồng lên nhau, ba heatmap cạnh nhau, và bảng số liệu cập
+  nhật theo thời gian. Trong 299 khung xét, 156 là cận cảnh:
+
+  | Model | Khung dùng | Bỏ vì không chắc |
+  | :--- | ---: | ---: |
+  | Random Forest | 132 | 11 |
+  | CNN | 143 | **0** |
+  | U-Net | 137 | 6 |
+
+  Video cho thấy hai thứ mà bảng số trong báo cáo không nói được. Thứ nhất, **CNN không
+  bỏ một khung nào** trong suốt video, vì `predict_cnn.py` luôn trả độ tin cậy 1,0 —
+  nhìn cột "Đã bỏ" đứng im ở 0 là thấy ngay. Thứ hai, heatmap của U-Net có một đốm nằm
+  **ngoài sân ở góc dưới phải**, đúng chỗ logo TikTok, còn hai model kia không có.
+- **Sai ở đâu, sửa thế nào:** bản viết đầu tiên vẽ cả ba chấm lên cùng một ảnh rồi dùng
+  ảnh đó cho cả ba video riêng, nên video "của Random Forest" lại hiện cả chấm của CNN
+  và U-Net. Sửa bằng cách tạo `anh_rieng = [khung.copy() for _ in models]`, mỗi model
+  chỉ vẽ lên bản sao của mình, còn `anh_chung` mới vẽ cả ba.
+- **Bài học:** một video so sánh nói được những thứ bảng số không nói được. Bảng ghi
+  "CNN trung vị 0,133 m" không cho biết CNN không bao giờ tự nhận là mình sai; phải
+  nhìn cột đếm đứng im suốt 60 giây mới thấy.

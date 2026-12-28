@@ -103,6 +103,7 @@ python xu_ly_anh/buoc4_cat_san.py
 | `predict_unet.py` | Hàm `predict` của U-Net, dùng cho `chay_video.py` | Tú |
 | `Train_UNet_Colab.ipynb` | Bản train U-Net trên Google Colab (có GPU) | Tú |
 | `cham_diem.py` | Chấm điểm bằng mét, dùng chung cho cả ba model | Tú |
+| `so_sanh_3_model.py` | Chạy cả 3 model một lượt trên cùng video, xuất 3 video riêng + 1 video so sánh có bảng số liệu | Tú |
 | `random_forest/random_forest.py` | Model Random Forest: in sai số val và test, train, hàm `predict` | Nam Phong, Thanh Phong |
 | `random_forest/random_forest_colab.ipynb` | Bản Random Forest chạy độc lập trên Google Colab | Nam Phong, Thanh Phong |
 | `model_da_train/` | Các model đã train | Cả nhóm |
