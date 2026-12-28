@@ -4,7 +4,7 @@ Chay:    bam nut Run (dung video ghi o dong VIDEO), hoac  python chay_video.py v
          Chuong trinh se hoi chon model nao trong 3 model cua nhom.
          Muon bo qua cau hoi thi ghi them so:  python chay_video.py video/2.mp4 1
 Hien:    cua so gom video dang bam chan A | heatmap ve dan theo tung khung
-         Cham xanh = dung, cham do = bo vi model khong chac.
+         Cham xanh = hop le (ve vao heatmap), cham do = bo (tin cay thap, ngoai san hoac > 7 m/s).
          Phim q hoac nut X: tat cua so, chuong trinh van chay not (nhanh hon vi khoi cho).
 Tao ra:  ket_qua/2_heatmap.png     heatmap cuoi cung
          ket_qua/2_kiem_tra.mp4    video y het nhung gi hien tren cua so
@@ -31,7 +31,9 @@ sys.path[:0] = [str(GOC / "xu_ly_anh"), str(GOC / "random_forest"), str(GOC / "c
 from buoc2_tim_goc import FPS, KHOP_SAN, SO_KHUNG, ghi_anh, lay_khung, tim_goc_quay
 from buoc3_tru_nen import SO_ANH, tao_nen
 from buoc4_cat_san import cat_sang_goc, tien_xu_ly, tinh_khung_cat
-from heatmap_bev import draw_heatmap, image_to_court
+from court_detect import L, W
+from heatmap_bev import MARGIN, draw_heatmap, image_to_court
+from loc_quy_dao import KHE_TOI_DA, NGUONG_TOC_DO, loc_quy_dao
 from tim_san import frame_score
 
 # Ba model cua nhom. Ca ba deu co ham predict(anh) -> x, y, do_tin_cay giong het nhau
@@ -90,6 +92,8 @@ def tinh(video, H, nen, hang_doi, kq, predict):
     ra = cv2.VideoWriter()
     heatmap = thu_cao(draw_heatmap([]))         # luc dau la san trong, chua co mau
     truoc, doan_phim, i = None, [], 0           # truoc = lan doan truoc; doan_phim = khung tu luc do
+    moc_hop_le, giay_tin_cay = None, None       # theo doi quy dao hop le de to mau xanh/do truc tiep
+    diem_hien = []                              # cac diem (x_met, y_met) hop le de ve heatmap xem truoc
     while cap.grab():
         ok, khung = cap.retrieve() if i % buoc_doan == 0 or i % buoc_hien == 0 else (False, None)
         if ok and i % buoc_doan == 0:
@@ -99,7 +103,24 @@ def tinh(video, H, nen, hang_doi, kq, predict):
                 kq["dung_goc"] += 1
                 x, y, tin_cay = predict(tien_xu_ly(khung, nen, khung_cat))
                 x, y = cat_sang_goc(x, y, khung_cat)                # anh da cat -> anh goc
-                nay = (x, y, tin_cay, i / fps)
+                giay = i / fps
+                xm, ym = image_to_court(H, [(x, y)])[0]
+                hop_le, ly_do = True, f"tin cay {tin_cay:.2f}"
+                if tin_cay < TIN_CAY:
+                    hop_le, ly_do = False, f"bo (tin cay {tin_cay:.2f})"
+                else:
+                    if giay_tin_cay is not None and giay - giay_tin_cay > KHE_TOI_DA:
+                        moc_hop_le = None                           # cat doan sau khe thoi gian
+                    giay_tin_cay = giay
+                    if not (-MARGIN <= xm <= W + MARGIN and -MARGIN <= ym <= L + MARGIN):
+                        hop_le, ly_do = False, "bo (ngoai san)"
+                    elif moc_hop_le is not None:
+                        dt = giay - moc_hop_le[2]
+                        if dt > 0:
+                            toc_do = float(np.hypot(xm - moc_hop_le[0], ym - moc_hop_le[1])) / dt
+                            if toc_do > NGUONG_TOC_DO:
+                                hop_le, ly_do = False, f"bo ({toc_do:.1f} m/s)"
+                nay = (x, y, tin_cay, giay, hop_le, ly_do)
             if truoc and nay:                   # hien doan phim nam giua 2 lan doan
                 for k, anh in enumerate(doan_phim):
                     hinh = np.hstack([ve_cham(anh, truoc, nay, k / len(doan_phim), CAO_HIEN / cao), heatmap])
@@ -109,9 +130,12 @@ def tinh(video, H, nen, hang_doi, kq, predict):
                     ra.write(hinh)
                     hang_doi.put((hinh, buoc_hien / fps))           # hang day thi tu dung cho
             if nay and nay[2] >= TIN_CAY:
-                kq["diem_px"].append(nay[:2])
-                if len(kq["diem_px"]) % 5 == 1:                     # ve lai heatmap moi 5 diem
-                    heatmap = thu_cao(draw_heatmap(image_to_court(H, kq["diem_px"])))
+                kq["diem_px"].append(nay[:4])
+                if nay[4]:
+                    moc_hop_le = (float(xm), float(ym), giay)
+                    diem_hien.append((float(xm), float(ym)))
+                    if len(diem_hien) % 5 == 1:                     # ve lai heatmap moi 5 diem hop le
+                        heatmap = thu_cao(draw_heatmap(diem_hien))
             truoc, doan_phim = nay, []
         if ok and truoc and i % buoc_hien == 0:
             doan_phim.append(thu_cao(khung))
@@ -122,14 +146,13 @@ def tinh(video, H, nen, hang_doi, kq, predict):
 
 
 def ve_cham(anh, truoc, nay, phan, ti_le):
-    """Ve cham chan A. phan = 0 la dung o lan doan truoc, gan 1 la sap toi lan doan nay."""
-    x, y, tin_cay, giay = truoc
-    chac = tin_cay >= TIN_CAY
-    if chac and nay[2] >= TIN_CAY:              # ca 2 lan deu chac chan thi truot dan
+    """Ve cham chan A. Xanh = hop le (ve heatmap), do = bo (ngoai quy dinh, khong ve)."""
+    x, y, tin_cay, giay, hop_le, ly_do = truoc
+    if hop_le and nay[4]:                       # ca 2 lan deu hop le thi truot dan
         x, y = x + (nay[0] - x) * phan, y + (nay[1] - y) * phan
-    mau = (0, 255, 0) if chac else (0, 0, 255)
+    mau = (0, 255, 0) if hop_le else (0, 0, 255)
     cv2.circle(anh, (round(x * ti_le), round(y * ti_le)), 8, mau, 3, cv2.LINE_AA)
-    cv2.putText(anh, f"{giay:.1f}s  tin cay {tin_cay:.2f}", (10, 30),
+    cv2.putText(anh, f"{giay:.1f}s  {ly_do}", (10, 30),
                 cv2.FONT_HERSHEY_SIMPLEX, 0.7, mau, 2)
     return anh
 
@@ -184,18 +207,20 @@ def main(video, so_model=None):
     diem_px, xet, dung_goc = kq["diem_px"], kq["xet"], kq["dung_goc"]
     if not diem_px:
         raise SystemExit("LOI: khong co khung nao model du chac chan")
-    heatmap = draw_heatmap(image_to_court(H, diem_px))
+    diem_loc, so_doan = loc_quy_dao(H, diem_px, dung_ucs=True)
+    heatmap = draw_heatmap([(d[0], d[1]) for d in diem_loc])
 
     # 3. Luu heatmap cuoi cung, ghi kem ti le khung dung duoc
     chu = np.full((60, heatmap.shape[1], 3), 255, np.uint8)
-    cv2.putText(chu, f"Dung {len(diem_px)}/{xet} khung ({len(diem_px) / xet:.0%})", (15, 40),
+    cv2.putText(chu, f"Dung {len(diem_loc)}/{xet} khung ({len(diem_loc) / xet:.0%})", (15, 40),
                 cv2.FONT_HERSHEY_SIMPLEX, 0.9, (0, 0, 0), 2, cv2.LINE_AA)
     ghi_anh(RA / f"{video.stem}_heatmap.png", np.vstack([heatmap, chu]))
 
     print(f"\nTong so khung da xet      : {xet}")
     print(f"Bo, can canh hoac replay  : {xet - dung_goc}")
     print(f"Bo, model khong chac      : {dung_goc - len(diem_px)}")
-    print(f"Dung de ve heatmap        : {len(diem_px)} ({len(diem_px) / xet:.0%})")
+    print(f"Bo, quy dao vo ly         : {len(diem_px) - len(diem_loc)} ({so_doan} doan)")
+    print(f"Dung de ve heatmap        : {len(diem_loc)} ({len(diem_loc) / xet:.0%})")
     print("Mo ket qua trong", RA)
     if hien:
         print("Bam phim bat ky tren cua so de dong.")
