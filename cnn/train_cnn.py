@@ -9,7 +9,7 @@ drive.mount('/content/drive')
 
 # ================= CẤU HÌNH TỐI ƯU =================
 THU_MUC = "/content/drive/MyDrive/foot/processed/"
-LUU = os.path.join(THU_MUC, "cnn_chan_toi_uu.pt")
+LUU = os.path.join(THU_MUC, "cnn_1207.pt")           # tên mới, không ghi đè model cũ
 H, W = 192, 320
 EPOCHS, BATCH, LR, WD = 120, 32, 1e-3, 1e-3  # Tăng WD lên 1e-3 để chống overfitting mạnh hơn
 PATIENCE = 25
@@ -29,6 +29,8 @@ def nap(f):
     giu = z["dung"] & np.isfinite(z["nhan"]).all(axis=1)   # bỏ sai góc và Null
     anh = z["anh"][giu]
     nhan = z["nhan"][giu].astype(np.float32)
+    if os.path.basename(f) == "tran05.npz":      # lấy cách một ảnh, giống U-Net và Random Forest
+        anh, nhan = anh[::2], nhan[::2]
     return (torch.from_numpy(np.ascontiguousarray(anh.transpose(0, 3, 1, 2))),
             torch.from_numpy(nhan))
 
@@ -46,6 +48,8 @@ def gop(ds):
 Xtr, Ytr = gop(parts["train"])
 Xva, Yva = gop(parts["val"])
 Xte, Yte = gop(parts["test"])
+print(f"train {len(Xtr)} | val {len(Xva)}")
+assert (len(Xtr), len(Xva)) == (1207, 246), "Số ảnh khác quy định của nhóm, kiểm tra file .npz"
 
 # ================= MÔ HÌNH: CNN + CoordConv =================
 def khoi(i, o):
@@ -174,4 +178,5 @@ ema.load_state_dict(torch.load(LUU, map_location=DEV))
 print("\n--- Kết quả tốt nhất ---")
 print(f"Loss: {best_loss:.4f}")
 print(f"Sai số VAL sau train: {sai_so(ema, Xva, Yva):.1f} px")
-print(f"Sai số TEST: {sai_so(ema, Xte, Yte):.1f} px")
+# Test (tran07, tran08) chỉ chấm khi cả ba nhóm đã chốt model:
+# print(f"Sai số TEST: {sai_so(ema, Xte, Yte):.1f} px")
