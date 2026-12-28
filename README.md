@@ -179,9 +179,19 @@ làm sai số tăng từ 0,085 lên 0,092 m, tức đường nối tắt có tá
 Bảng điểm kèm mã băm của từng file model: [`ket_qua/diem_val.md`](ket_qua/diem_val.md).
 
 > Random Forest chấm ở đây là bản **chỉ học tran01–05**. Bản `random_forest.joblib` đem
-> nộp đã học cả 8 trận nên không chấm được — nó đã nhìn thấy tran06.
->
-> **Tập test (tran07, tran08) chưa mở.** Chỉ mở một lần, khi cả ba nhóm đã chốt model.
+> nộp đã học cả 8 trận nên không chấm được — nó đã nhìn thấy cả tran06, tran07 và tran08.
+
+### Trên tập test (tran07 và tran08, 276 ảnh)
+
+Tập test được mở **một lần**, tối 28/12/2026, sau khi cả ba nhóm đã chốt model.
+
+| | Random Forest | CNN | **U-Net** | U-Net không nối tắt |
+| :--- | ---: | ---: | ---: | ---: |
+| Sai số trung vị | 0,223 m | 0,229 m | **0,101 m** | 0,105 m |
+| Tỉ lệ sai < 0,5 m | 76,8 % | 76,4 % | **89,1 %** | 84,8 % |
+| Sai nhiều nhất | 3,72 m | 4,19 m | **3,02 m** | 5,32 m |
+
+Điểm từng trận và mã băm: [`ket_qua/diem_test.md`](ket_qua/diem_test.md).
 
 ## Phân công
 
