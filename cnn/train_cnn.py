@@ -178,5 +178,7 @@ ema.load_state_dict(torch.load(LUU, map_location=DEV))
 print("\n--- Kết quả tốt nhất ---")
 print(f"Loss: {best_loss:.4f}")
 print(f"Sai số VAL sau train: {sai_so(ema, Xva, Yva):.1f} px")
-# Test (tran07, tran08) chỉ chấm khi cả ba nhóm đã chốt model:
-# print(f"Sai số TEST: {sai_so(ema, Xte, Yte):.1f} px")
+# Test: chỉ để BÁO CÁO, không dùng để chọn hay chỉnh model
+for ten, (X, Y) in zip(sorted(TEST_TRAN), parts["test"]):
+    print(f"Sai số TEST {ten}: {sai_so(ema, X, Y):.1f} px ({len(X)} ảnh)")
+print(f"Sai số TEST gộp: {sai_so(ema, Xte, Yte):.1f} px ({len(Xte)} ảnh)")
