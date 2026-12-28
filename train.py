@@ -31,6 +31,25 @@ TRAN_VAL = "tran06"
 LO = 32                                     # batch: so anh xem mot luot truoc khi chinh
 
 
+def giu_may_thuc():
+    """Yeu cau Windows KHONG ngu trong luc train. Tu bo khi tien trinh ket thuc.
+
+    Lan train truoc chet vi may ngu: vong 18 "mat" 24.777 giay (6,9 tieng) trong khi
+    cac vong khac chi 112-165 giay. Dong ho van chay trong luc tien trinh bi treo.
+    Cach nay chi xin trong luc chay, khong doi cai dat he thong cua may, nen khong
+    phai nho tat di sau khi xong.
+    KHONG chong duoc viec gap man hinh laptop - cai do la chinh sach rieng cua Windows.
+    """
+    if sys.platform != "win32":
+        return
+    import ctypes
+    ES_CONTINUOUS, ES_SYSTEM_REQUIRED = 0x80000000, 0x00000001
+    if ctypes.windll.kernel32.SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED):
+        print("Da yeu cau Windows khong ngu trong luc train (man hinh van duoc tat).")
+    else:
+        print("CANH BAO: khong xin duoc. May co the ngu va lam chet train.")
+
+
 def doc_tran(ten, buoc=1):
     """Doc 1 tran -> (anh, nhan), chi gom anh DUNG DUOC va CO NHAN.
 
@@ -171,6 +190,7 @@ def train_that(noi_tat=True, so_vong=60, lr=1e-3, hat_giong=0):
     cang thuoc tap train, den mot luc diem tren val bat dau xau di (overfitting).
     Ban cuoi cung chua chac la ban tot nhat.
     """
+    giu_may_thuc()
     thiet_bi = "cuda" if torch.cuda.is_available() else "cpu"
     rng = np.random.default_rng(hat_giong)
     torch.manual_seed(hat_giong)

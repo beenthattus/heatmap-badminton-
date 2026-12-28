@@ -274,3 +274,95 @@ Sai ở đâu, sửa thế nào → Bài học**.
   phạm đề bài: train trên GPU và chạy trên CPU là hai việc khác nhau.
 - **Bài học:** đo tốc độ trước khi train, không phải sau. Phép thử 20 ảnh cho luôn con
   số để ước lượng thời gian train thật.
+
+## 28/12 — Tú — Notebook Colab hỏng vì thiếu ký tự xuống dòng
+
+- **Vấn đề:** mở notebook trên Colab thì mọi ô code dính liền thành một dòng dài,
+  ô nào cũng báo `SyntaxError: invalid syntax`.
+- **Các lựa chọn:** sửa tay từng ô trên Colab / tìm nguyên nhân rồi tạo lại file.
+- **Chọn gì, vì sao:** tìm nguyên nhân. Sửa tay thì lần sau tạo file mới lại hỏng y hệt.
+- **Kết quả:** file `.ipynb` thực chất là JSON, mỗi ô code lưu thành một danh sách dòng,
+  và **mỗi dòng bắt buộc kết thúc bằng `\n`**. Lúc tạo file đã dùng `split("\n")`, thao
+  tác này cắt bỏ luôn ký tự đó. Colab nối các phần tử lại mà không chèn gì vào giữa.
+- **Sai ở đâu, sửa thế nào:** đáng trách nhất là **có kiểm tra cú pháp mà vẫn lọt**.
+  Phép kiểm tra nối các dòng lại **có chèn `\n` vào giữa** rồi mới kiểm tra, tức là
+  kiểm tra một thứ khác với thứ Colab thực sự đọc. Sau khi sửa, kiểm tra lại bằng cách
+  tải file từ `raw.githubusercontent.com` về rồi mới mở.
+- **Bài học:** một phép kiểm tra chỉ có giá trị khi nó kiểm tra **đúng cái mà máy sẽ
+  thực sự dùng**. Kiểm tra trên bản sao đã chỉnh cho dễ thì chỉ tạo cảm giác yên tâm giả.
+  Cùng loại sai với điều `BAN_GIAO.md` mục 4 cảnh báo về hàm tiền xử lý.
+
+## 28/12 — Tú — Tin nhầm một lệnh hỏng, chạy hai bản train đè lên nhau
+
+- **Vấn đề:** lần train 60 vòng bị máy ngủ, vòng 18 "mất" 24.777 giây. Kiểm tra tiến
+  trình bằng PowerShell thì không thấy gì, nên kết luận nó đã chết và khởi động lại.
+- **Các lựa chọn:** tin kết quả rỗng là "không có tiến trình" / kiểm tra lại bằng
+  lệnh khác trước khi kết luận.
+- **Chọn gì, vì sao:** đã chọn tin ngay. Sai.
+- **Kết quả:** lần train đầu **chưa hề chết**, máy ngủ rồi thức dậy chạy tiếp bình
+  thường đến vòng 32. Trong khoảng 23:52 đến 00:00 có **hai tiến trình train chạy
+  cùng lúc**, cùng ghi vào một file model. Bản tốt bị bản mới (vòng 1, 0,4386 m) ghi đè.
+  Dùng `tasklist` thì ra đúng ngay.
+- **Sai ở đâu, sửa thế nào:** cứu được nhờ đã **sao lưu file model trước khi chạy lại**.
+  Bản sao lưu tình cờ bắt được vòng 19, còn tốt hơn vòng 13 định cứu.
+- **Bài học:** một phép kiểm tra trả về "không có gì" có hai cách hiểu — *thật sự không
+  có*, hoặc *phép kiểm tra hỏng*. Phải phân biệt được hai cái đó trước khi hành động.
+  Và luôn sao lưu thứ đang hoạt động trước khi chạy đè lên nó.
+
+## 28/12 — Tú — Hàm predict chia giá trị ảnh cho 255 hai lần
+
+- **Vấn đề:** đóng gói U-Net thành hàm `predict()` theo giao diện chung, chạy thử trên
+  64 ảnh val thì sai số **181 px**, độ tin cậy **0,03**.
+- **Các lựa chọn:** nghĩ model dở rồi đi train lại / dò xem đầu vào có đúng không.
+- **Chọn gì, vì sao:** dò đầu vào trước, vì model đã đạt 0,0897 m trên chính tập val đó
+  vài phút trước. Model không thể tự nhiên dở đi.
+- **Kết quả:** hàm `dua_vao_model` chia giá trị ảnh cho 255. Lúc train đưa vào ảnh số
+  nguyên 0-255 nên đúng. Nhưng giao diện `predict()` ở `claude.md` mục 6 quy định đầu
+  vào **đã là 0-1**, nên bị chia lần thứ hai, giá trị tụt còn 0-0,004. Thêm tham số
+  `chia` cho hàm đó. Sai số về **3,06 px**.
+- **Sai ở đâu, sửa thế nào:** model **không báo lỗi gì cả** — vẫn chạy, vẫn trả về toạ
+  độ, chỉ là toạ độ rác. Thứ chỉ đúng hướng là **con số độ tin cậy 0,03**: nó nói
+  "tôi chẳng thấy gì". Nếu hàm chỉ trả về x, y thì đã đi chỉnh model, sai hướng hoàn toàn.
+- **Bài học:** đây đúng cái bẫy `BAN_GIAO.md` mục 4 cảnh báo, chỉ khác chỗ xảy ra.
+  Và nó cho thấy **vì sao giao diện chung phải trả về cả độ tin cậy**, không chỉ toạ độ:
+  độ tin cậy là thứ phân biệt "model đoán sai" với "model không nhìn thấy gì".
+
+## 28/12 — Tú — Suýt xoá mất file của Nam Phong vì trùng tên
+
+- **Vấn đề:** viết một file `chay_video.py` để chạy thử đường ống video ra heatmap.
+  Không biết Nam Phong đã push một file **đúng tên đó** lúc 16:31 cùng ngày, và máy
+  vừa `git pull` về. Ghi đè mất.
+- **Các lựa chọn:** không có — phải khôi phục.
+- **Chọn gì, vì sao:** `git checkout -- chay_video.py` lấy lại bản trong Git.
+- **Kết quả:** khôi phục nguyên vẹn, không mất gì. Bản tự viết cất ra ngoài dự án, bỏ.
+- **Sai ở đâu, sửa thế nào:** hai lỗi. Một là **tạo file mới mà không xem trong repo đã
+  có file tên đó chưa**. Hai là lấn sang phần việc của người khác: `claude.md` mục 3 ghi
+  rõ phần ghép chương trình là của Vũ, Tùng, Thanh Phong.
+- **Bài học:** Git cứu được lần này vì file đã được commit. Nếu Nam Phong chưa push thì
+  mất trắng. Trước khi tạo file mới, chạy `ls` hoặc `git status` xem đã có gì.
+
+## 28/12 — Tú — Thí nghiệm đường nối tắt (skip connection)
+
+- **Vấn đề:** `claude.md` mục 7 yêu cầu so sánh U-Net có và không có đường nối tắt.
+- **Các lựa chọn:** train trên CPU máy cá nhân (khoảng 1,7 tiếng mỗi bản) / train trên
+  GPU Colab (khoảng 16 phút mỗi bản).
+- **Chọn gì, vì sao:** Colab. Không phải để tiết kiệm 3 tiếng, mà để **được quyền làm
+  lại**: trên CPU mà train hỏng một lần là mất nguyên buổi. Giữ **mọi thứ khác y hệt**
+  giữa hai lần — cùng dữ liệu, 100 vòng, cùng tốc độ học, cùng hạt giống ngẫu nhiên.
+  Chỉ đổi đúng một tham số.
+- **Kết quả:**
+
+  | Bản | Số trọng số | Vòng tốt nhất | Sai số trung vị (val) | Tỉ lệ < 0,5 m |
+  | :--- | ---: | ---: | ---: | ---: |
+  | Có nối tắt | 473.569 | 48 | **0,0855 m** | 98,8% |
+  | Không nối tắt | 427.489 | 28 | 0,0920 m | 98,4% |
+
+  Nối tắt giảm sai số **0,0065 m (7,1%)**, đổi lại tốn thêm 46.080 trọng số (10,8%).
+  Đã tự chấm lại cả hai bằng `cham_diem.py`, không tin con số ghi sẵn trong file.
+- **Sai ở đâu, sửa thế nào:** dòng chú thích in ra ở ô so sánh trong notebook **bị
+  ngược** ("số dương = không nối tắt tốt hơn"), suýt dẫn đến kết luận ngược trong báo
+  cáo. Công thức `chênh = sai_số(không nối tắt) − sai_số(có nối tắt)` nên số dương
+  nghĩa là **có nối tắt tốt hơn**. Đã sửa.
+- **Bài học:** phát hiện đáng giá hơn con số 7,1% là **đường học**. Bản không nối tắt
+  chạm đáy ở vòng 28 rồi đứng yên suốt 72 vòng còn lại; bản có nối tắt vẫn khá lên đến
+  vòng 48. Nối tắt không chỉ cho kết quả tốt hơn, nó còn cho model **khả năng học tiếp**.

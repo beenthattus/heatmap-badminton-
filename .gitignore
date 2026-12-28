@@ -20,6 +20,7 @@ Data/
 
 # Ghi chép màn hình lúc train, tạo lại được bằng cách chạy lại
 *.log
+*.bak
 
 # Rác Python sinh ra khi chạy
 __pycache__/
@@ -34,3 +35,9 @@ checkpoints/
 # Rác Windows
 Thumbs.db
 desktop.ini
+
+# Ket qua chay thu (heatmap, video kiem tra). Tao lai bang chay_video.py
+ket_qua/
+
+# Thu muc model tai tu Colab ve, da chep sang model_da_train/
+heatmap_models/

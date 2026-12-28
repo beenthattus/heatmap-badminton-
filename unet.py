@@ -136,12 +136,17 @@ class UNet(nn.Module):
         return self.ra(d2)[:, 0]                         # bo chieu kenh thua
 
 
-def dua_vao_model(anh):
-    """d["anh"] (N, 192, 320, 2) so nguyen 0-255 -> tensor (N, 2, 192, 320) gia tri 0-1.
+def dua_vao_model(anh, chia=255):
+    """Anh -> tensor (N, 2, 192, 320) gia tri 0-1, san sang dua vao model.
 
     PyTorch xep kenh truoc (N, C, H, W), OpenCV xep kenh sau (H, W, C), nen phai doi.
+
+    chia=255: dau vao la so nguyen 0-255, nhu d["anh"] trong file npz. Dung khi train.
+    chia=1:   dau vao DA la 0-1 roi, nhu giao dien predict() o claude.md muc 6.
+    Chia hai lan thi gia tri chi con 0-0,004: model van chay, khong bao loi gi,
+    nhung doan sai hoan toan va do tin cay tut ve gan 0. Da dinh mot lan.
     """
-    x = np.asarray(anh, np.float32) / 255
+    x = np.asarray(anh, np.float32) / chia
     if x.ndim == 3:
         x = x[None]
     return torch.from_numpy(np.ascontiguousarray(x.transpose(0, 3, 1, 2)))
