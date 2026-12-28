@@ -174,7 +174,8 @@ Chấm trên tập **val = tran06** (246 ảnh), bằng `python cham_test.py val
 
 U-Net chính xác hơn Random Forest 2,1 lần và nhẹ hơn cả ba. Random Forest chạy nhanh
 nhất, gấp 10 lần hai model kia. Thí nghiệm bỏ đường nối tắt (skip connection) của U-Net
-làm sai số tăng từ 0,085 lên 0,092 m, tức đường nối tắt có tác dụng thật.
+làm sai số trên val tăng từ 0,085 lên 0,092 m, quá nhỏ để kết luận. Trên tập test khoảng cách rõ
+hơn: tỉ lệ sai < 0,5 m là 89,1 % so với 84,8 %.
 
 Bảng điểm kèm mã băm của từng file model: [`ket_qua/diem_val.md`](ket_qua/diem_val.md).
 
