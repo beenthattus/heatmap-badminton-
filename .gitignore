@@ -36,8 +36,14 @@ checkpoints/
 Thumbs.db
 desktop.ini
 
-# Ket qua chay thu (heatmap, video kiem tra). Tao lai bang chay_video.py
-ket_qua/
+# Ket qua chay thu (heatmap, video kiem tra). Tao lai bang chay_video.py.
+# Viet "ket_qua/*" chu khong phai "ket_qua/": Git khong di vao thu muc da bi
+# chan, nen chan ca thu muc thi dong "!" ben duoi se vo tac dung.
+ket_qua/*
+
+# Rieng bang diem thi day len, vi do la ket qua chinh thuc dua vao bao cao
+!ket_qua/diem_val.md
+!ket_qua/diem_test.md
 
 # Thu muc model tai tu Colab ve, da chep sang model_da_train/
 heatmap_models/

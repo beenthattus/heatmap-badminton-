@@ -440,3 +440,38 @@ Sai ở đâu, sửa thế nào → Bài học**.
   Và điều cứu tôi không phải sự cẩn thận, mà là **dòng ghi chú Nam Phong để lại trong
   code**. Viết một câu giải thích lúc đó tốn 10 giây, hôm nay nó chặn được một kết
   luận sai trong báo cáo nộp thầy.
+
+---
+
+## 28/12 — Bàn giao mục 6: thứ tự hai bộ lọc quyết định kết quả
+
+- **Vấn đề:** viết hướng dẫn mục 6 (lọc quỹ đạo) cho Tùng và Thanh Phong. Tôi tự viết
+  thử hai hàm `cat_doan` và `loc_toc_do` rồi chạy trên `thu_2phut.mp4` để kiểm tra con
+  số trước khi bàn giao. Lần chạy đầu ra **1 đoạn** và loại **10 điểm** — khác hẳn con
+  số 8 cặp vượt 7 m/s mà tôi đã đo trước đó.
+- **Các lựa chọn:** (a) coi 10 và 8 là cùng một thứ, chênh do làm tròn, bàn giao luôn;
+  (b) tìm cho ra vì sao lệch.
+- **Chọn gì, vì sao:** chọn (b). Con số trong file bàn giao là thứ hai bạn kia sẽ dùng
+  để tự kiểm tra bài mình; sai số mẫu thì các bạn sẽ tưởng code mình hỏng.
+- **Kết quả:** nguyên nhân là **thứ tự lọc**. Lần đầu tôi nạp dữ liệu thô (cả 600 khung,
+  kể cả khung độ tin cậy thấp) rồi mới cắt đoạn. Nhưng `chay_video.py` dòng 80 lọc
+  `TIN_CAY` **trước**, nên danh sách điểm thật chỉ có 589 điểm, và 11 khung bị loại để
+  lại **khe thời gian** — mà khe đó chính là dấu hiệu duy nhất để biết chỗ nào phải cắt
+  đoạn.
+
+  | Thứ tự chạy | Số đoạn | Số điểm bị loại |
+  | :--- | ---: | ---: |
+  | Cắt đoạn trước, lọc độ tin cậy sau | 1 | 10 (1,7%) |
+  | **Lọc độ tin cậy trước, cắt đoạn sau** | **10** | **8 (1,4%)** |
+
+  Thứ tự đúng cho 8 điểm, khớp chính xác với 8 cặp vượt 7 m/s đã đo trước đó.
+- **Sai ở đâu, sửa thế nào:** sai ở chỗ tôi viết sẵn cả phần "cách kiểm tra" trong file
+  bàn giao *trước khi* chạy thử, đoán rằng clip 2 phút chắc chắn có cận cảnh nên sẽ ra
+  "vài chục đoạn". Chạy thật mới biết clip này **không có cận cảnh nào** — cả 600 khung
+  đều qua `frame_score`. Đã sửa 4 chỗ trong `HUONG_DAN_MUC_6.md`: thay số đoán bằng số
+  đo, thêm cảnh báo về thứ tự, thêm mục 9 "Kết quả mẫu để đối chiếu".
+- **Bài học:** hai bộ lọc tưởng độc lập nhưng không phải — bộ lọc độ tin cậy **tạo ra
+  thông tin đầu vào** cho bộ lọc quỹ đạo (các khe thời gian). Bài học rộng hơn: trong
+  một chuỗi xử lý, bước bỏ dữ liệu đi không chỉ làm ít dữ liệu lại, nó còn **để lại dấu
+  vết** mà bước sau có thể dùng. Và đừng viết phần "cách kiểm tra" trong tài liệu bàn
+  giao bằng con số mình đoán; chạy thử rồi hãy viết.
