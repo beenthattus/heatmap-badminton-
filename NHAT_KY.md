@@ -366,3 +366,40 @@ Sai ở đâu, sửa thế nào → Bài học**.
 - **Bài học:** phát hiện đáng giá hơn con số 7,1% là **đường học**. Bản không nối tắt
   chạm đáy ở vòng 28 rồi đứng yên suốt 72 vòng còn lại; bản có nối tắt vẫn khá lên đến
   vòng 48. Nối tắt không chỉ cho kết quả tốt hơn, nó còn cho model **khả năng học tiếp**.
+
+---
+
+## 28/12 — Chạy thử trên trận lạ: model bám nhầm vào logo TikTok
+
+- **Vấn đề:** chạy cả chương trình trên `trantest.mp4` (clip 1 phút, 576×576, Japan Open
+  — **không nằm trong 8 trận dữ liệu**). Phần lớn khung đúng, nhưng 3 khung liên tiếp
+  ở giây 1,4–1,8 cho **cùng một toạ độ** `(5,78 m; 13,25 m)` = góc cuối sân bên phải,
+  trong khi VĐV đang ở giữa sân bên trái. Độ tin cậy 0,60, **lọt qua ngưỡng 0,5**.
+- **Các lựa chọn để tìm nguyên nhân:** đoán rồi sửa / in ra đúng thứ model nhìn thấy
+  (hai kênh đầu vào) và bản đồ nhiệt nó trả về.
+- **Chọn gì, vì sao:** in ra. Đoán thì không bao giờ biết mình đoán sai.
+- **Kết quả:** hai nguyên nhân chồng lên nhau, đo được bằng số:
+
+  1. **VĐV nhảy đập gần lưới.** `tinh_khung_cat` đặt mép trên khung cắt **đúng đường
+     lưới**, không chừa khoảng trống phía trên (xem chú thích trong
+     `xu_ly_anh/buoc4_cat_san.py`). Khi nhảy, model chỉ còn thấy **từ đùi trở xuống**.
+     Đỉnh bản đồ nhiệt tụt từ 0,92 (bình thường) xuống **0,60**.
+  2. **Logo TikTok trôi vào góc dưới-phải khung cắt.** Logo này **di chuyển**, nên ảnh
+     sân trống (trung vị) không xoá được nó. Trong kênh 1 (ảnh hiệu) vùng đó sáng
+     **0,765**, so với 0,05 ở các giây khác. Model được dạy tìm "vệt sáng chuyển động
+     trên mặt sân" → nó chọn cái logo.
+
+  Nói cách khác: bằng chứng thật yếu đi *đúng lúc* một bằng chứng giả mạnh hiện ra.
+
+  Tốc độ di chuyển suy ra: **21,4 m/s** (1,2s → 1,4s) và **24,1 m/s** (1,8s → 2,0s).
+  Các khung bình thường chỉ 1,8–5,5 m/s.
+- **Sai ở đâu, sửa thế nào:** ban đầu tôi báo sai là "lỗi ở giây 1,2". Khung 1,2s tôi
+  lấy tay ra xem **không phải khung chương trình dùng** (nó trượt `frame_score`). Phải
+  chạy lại đúng vòng lặp của `chay_video.py` mới tìm ra 1,4–1,8s.
+  Không sửa model. Dùng **lọc quỹ đạo** (`claude.md` mục 5.4): ngưỡng 7 m/s loại sạch
+  cả ba khung, không phải train lại gì.
+- **Bài học:** độ tin cậy cao **không có nghĩa là đúng** — nó chỉ nói "chỗ này giống
+  thứ tôi được dạy nhất". Model không có khái niệm thời gian, nên một khung nhìn riêng
+  lẻ thì cái logo là câu trả lời hợp lý. Chỉ khi **đặt các khung cạnh nhau** mới thấy
+  vô lý: không ai chạy 21 m/s. Đây đúng là lý do bài học Search có mặt trong môn này —
+  liên hệ AI Agent: đoán từng ảnh = *simple reflex agent*, thêm lịch sử = *model-based*.

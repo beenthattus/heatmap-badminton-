@@ -1,0 +1,38 @@
+# Thu vien can de chay chuong trinh.
+#
+#     pip install -r requirements.txt
+#
+# ---------------------------------------------------------------------------
+# CANH BAO cho may co Anaconda / Miniconda
+# ---------------------------------------------------------------------------
+# Neu dau dong lenh co chu (base), go "conda deactivate" TRUOC khi cai.
+# Khong thi pip cai vao moi truong conda, con chuong trinh chay bang Python
+# khac, va bao: ModuleNotFoundError: No module named 'cv2'.
+#
+# ---------------------------------------------------------------------------
+# Nhom da chay that tren: Windows 11, Python 3.12.10
+#     numpy 2.5.0 | opencv-python 5.0.0 | torch 2.15.0+cpu
+#     scikit-learn 1.9.1 | joblib 1.6.0
+#
+# KHONG CAN GPU. Tren Windows "pip install torch" tu lay ban CPU.
+# Tren Linux them  --index-url https://download.pytorch.org/whl/cpu
+# de khoi tai ban CUDA nang gan 2 GB.
+# ---------------------------------------------------------------------------
+
+# Bat buoc numpy 2: file model_da_train/random_forest.joblib duoc luu bang
+# numpy 2, ma numpy 1.x khong doc duoc (numpy 2 doi numpy.core -> numpy._core).
+numpy>=2.0
+
+# Ban 4.10 tro di moi chay duoc voi numpy 2.
+opencv-python>=4.10
+
+# Model U-Net (unet.py, predict_unet.py, train.py).
+# Ban 2.3 tro di moi chay duoc voi numpy 2.
+# predict_unet.py nap model bang weights_only=True nen khong ke ban torch nao.
+torch>=2.3
+
+# Model Random Forest (random_forest/random_forest.py).
+# File .joblib luu bang 1.9.1. Khong duoc dung ban CU hon, vi scikit-learn cu
+# khong mo duoc file do ban moi luu. Chan 2.0 phong khi co thay doi lon.
+scikit-learn>=1.9,<2
+joblib>=1.3

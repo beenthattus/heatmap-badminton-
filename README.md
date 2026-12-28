@@ -20,17 +20,53 @@ video → 4 góc sân → trừ nền → cắt nửa sân A (320x192, 2 kênh) 
 Ba model chỉ khác nhau ở ô `MODEL`. Mọi bước còn lại dùng chung, và ảnh lúc làm dữ liệu
 phải đi qua đúng hàm tiền xử lý như lúc chạy video thật.
 
+## Cài đặt
+
+Nên dùng **Python 3.12** — đó là bản nhóm chạy thật (3.12.10, Windows 11).
+
+```
+pip install -r requirements.txt
+```
+
+> ⚠️ **Máy có Anaconda hoặc Miniconda:** nếu đầu dòng lệnh hiện chữ `(base)`, gõ
+> `conda deactivate` **trước khi cài và trước mỗi lần chạy**. Nếu không, pip cài vào
+> môi trường conda còn chương trình lại chạy bằng Python khác, và báo lỗi
+> `ModuleNotFoundError: No module named 'cv2'`.
+
+**Không cần GPU.** Toàn bộ chương trình chạy trên CPU.
+
 ## Cách chạy
 
-Mới xong phần xử lý ảnh, chưa có model. Phần còn lại cập nhật khi ghép chương trình (hạn 28/12).
+Từ một video ra heatmap:
+
+```
+python chay_video.py duong/dan/toi/video.mp4
+```
+
+Video **không nằm trong repo** vì quá nặng. Dùng video đánh đơn bất kì, quay từ
+**phía sau sân** kiểu truyền hình, thấy đủ bốn góc sân.
+
+Kết quả nằm trong `ket_qua/`:
+
+| File | Nội dung |
+| :--- | :--- |
+| `<tên video>_heatmap.png` | Heatmap cuối cùng, có ghi tỉ lệ khung dùng được |
+| `<tên video>_kiem_tra.mp4` | Video kiểm tra: chấm bám chân A, và heatmap vẽ dần |
+
+Lúc chạy có một cửa sổ: trái là trận đấu với chấm bám chân A (**xanh** = dùng,
+**đỏ** = model không chắc nên bỏ), phải là heatmap. Bấm `q` để tắt cửa sổ —
+chương trình vẫn chạy tiếp và nhanh hơn hẳn.
+
+Muốn đổi sang model khác thì sửa **đúng một dòng**, dòng 32 của `chay_video.py`.
+Ba model đều có chung hàm `predict(ảnh) -> x, y, độ_tin_cậy` nên thay được cho nhau.
+
+Chạy riêng từng bước xử lý ảnh:
 
 ```
 python xu_ly_anh/buoc2_tim_goc.py    # thêm đường dẫn video nếu muốn chạy với video
 python xu_ly_anh/buoc3_tru_nen.py
 python xu_ly_anh/buoc4_cat_san.py
 ```
-
-Yêu cầu: Python 3, `numpy`, `opencv-python`, `torch` (bản CPU là đủ, **không cần GPU**).
 
 ## Cấu trúc thư mục
 
@@ -44,9 +80,15 @@ Yêu cầu: Python 3, `numpy`, `opencv-python`, `torch` (bản CPU là đủ, **
 | `heatmap_bev.py` | Vẽ heatmap nhìn từ trên xuống, đổi pixel sang mét | Vũ, Tùng, Thanh Phong |
 | `goc_san.json` | Tọa độ 4 góc sân của từng trận | Nam Phong, Vũ |
 | `chay_video.py` | Từ một video ra heatmap: `python chay_video.py video/2.mp4`, kết quả ở `ket_qua/` | Vũ, Tùng, Thanh Phong |
+| `unet.py` | Model U-Net: kiến trúc, tạo đáp án Gaussian, lấy điểm từ bản đồ nhiệt | Tú |
+| `train.py` | Train U-Net, tự kiểm tra, vẽ ảnh kiểm tra | Tú |
+| `predict_unet.py` | Hàm `predict` của U-Net, dùng cho `chay_video.py` | Tú |
+| `Train_UNet_Colab.ipynb` | Bản train U-Net trên Google Colab (có GPU) | Tú |
+| `cham_diem.py` | Chấm điểm bằng mét, dùng chung cho cả ba model | Tú |
 | `random_forest/random_forest.py` | Model Random Forest: in sai số val và test, train, hàm `predict` | Nam Phong, Thanh Phong |
 | `random_forest/random_forest_colab.ipynb` | Bản Random Forest chạy độc lập trên Google Colab | Nam Phong, Thanh Phong |
 | `model_da_train/` | Các model đã train | Cả nhóm |
+| `requirements.txt` | Thư viện cần cài, kèm phiên bản đã chạy thật | Cả nhóm |
 | `BAN_GIAO.md` | Bàn giao phần xử lý ảnh: chấm điểm bằng mét, khung sườn ghép chương trình | Cả nhóm |
 | `NHAT_KY.md` | Nhật ký: vấn đề gặp phải và quyết định của nhóm | Cả nhóm |
 | `du_lieu/` | Ảnh và nhãn (**không đẩy lên GitHub**, xem mục Dữ liệu) | Nam Phong, Vũ |
